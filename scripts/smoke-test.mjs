@@ -76,5 +76,22 @@ check('owner can view photo', !!signed?.signedUrl, e14?.message)
 const { data: bSigned } = await B.sb.storage.from('job-photos').createSignedUrl(path, 60)
 check('company B cannot view photo', !bSigned?.signedUrl)
 
+// Client messages
+const { data: tpl } = await A.sb.from('message_templates').select('kind, channel').eq('company_id', acme)
+check('message templates seeded', tpl?.length === 5, `${tpl?.length}`)
+await A.sb.from('clients').update({ email: `smoke-client-${run}@example.com` }).eq('id', cl?.id)
+const job2 = cJobs?.[1]
+await C.sb.from('jobs').update({ status: 'done', completed_at: new Date().toISOString() }).eq('id', job2?.id)
+const { data: queued } = await A.sb.from('messages').select('kind, channel, status, subject').eq('job_id', job2?.id)
+check('job-complete email queued', queued?.some((m) => m.kind === 'completed' && m.channel === 'email' && m.status === 'queued'), JSON.stringify(queued))
+const { error: e15 } = await C.sb.from('messages').insert({ company_id: acme, client_id: cl?.id, job_id: job2?.id, kind: 'on_the_way', channel: 'sms', to_address: '555-0100', body: 'On the way', status: 'sent_from_phone' })
+check('crew logs a text from phone', !e15, e15?.message)
+const { error: e16 } = await C.sb.from('messages').insert({ company_id: acme, client_id: cl?.id, job_id: job2?.id, kind: 'custom', channel: 'email', to_address: 'x@example.com', body: 'spam' })
+check('crew cannot queue server emails', !!e16)
+const { data: bMsgs } = await B.sb.from('messages').select('id').eq('company_id', acme)
+check('company B cannot see A messages', bMsgs?.length === 0)
+// Leave nothing queued to send to fake addresses.
+await A.sb.from('messages').update({ status: 'skipped' }).eq('company_id', acme).eq('status', 'queued')
+
 console.log(`\n${results.filter(Boolean).length}/${results.length} passed. Test companies: "Smoke Acme ${run}", "Smoke Bob ${run}" (${bobco ? 'created' : 'missing'})`)
 process.exit(results.every(Boolean) ? 0 : 1)
