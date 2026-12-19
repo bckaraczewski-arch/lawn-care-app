@@ -1,0 +1,91 @@
+import type { Session } from '@supabase/supabase-js'
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { supabase, type Membership } from './supabase'
+
+const ACTIVE_KEY = 'activeCompanyId'
+const PENDING_COMPANY_KEY = 'pendingCompany'
+
+interface AuthState {
+  loading: boolean
+  session: Session | null
+  memberships: Membership[]
+  active: Membership | null
+  setActiveCompany: (id: string) => void
+  refresh: () => Promise<void>
+  signOut: () => Promise<void>
+}
+
+const AuthContext = createContext<AuthState | null>(null)
+
+/** Saved during signup when email confirmation means there is no session yet. */
+export function savePendingCompany(companyName: string, ownerName: string) {
+  localStorage.setItem(PENDING_COMPANY_KEY, JSON.stringify({ companyName, ownerName }))
+}
+
+async function createPendingCompany() {
+  const raw = localStorage.getItem(PENDING_COMPANY_KEY)
+  if (!raw) return
+  const { companyName, ownerName } = JSON.parse(raw) as { companyName: string; ownerName: string }
+  const { error } = await supabase.rpc('create_company', { company_name: companyName, owner_name: ownerName })
+  if (!error) localStorage.removeItem(PENDING_COMPANY_KEY)
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [loading, setLoading] = useState(true)
+  const [session, setSession] = useState<Session | null>(null)
+  const [memberships, setMemberships] = useState<Membership[]>([])
+  const [activeId, setActiveId] = useState<string | null>(() => localStorage.getItem(ACTIVE_KEY))
+
+  const loadMemberships = useCallback(async (s: Session | null) => {
+    if (!s) {
+      setMemberships([])
+      return
+    }
+    await createPendingCompany()
+    const { data } = await supabase
+      .from('memberships')
+      .select('company_id, role, full_name, companies(id, name)')
+      .eq('user_id', s.user.id)
+      .order('created_at')
+    setMemberships((data as unknown as Membership[]) ?? [])
+  }, [])
+
+  useEffect(() => {
+    supabase.auth.getSession().then(async ({ data }) => {
+      setSession(data.session)
+      await loadMemberships(data.session)
+      setLoading(false)
+    })
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      setSession(s)
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') void loadMemberships(s)
+    })
+    return () => sub.subscription.unsubscribe()
+  }, [loadMemberships])
+
+  const active = memberships.find((m) => m.company_id === activeId) ?? memberships[0] ?? null
+
+  const value: AuthState = {
+    loading,
+    session,
+    memberships,
+    active,
+    setActiveCompany: (id) => {
+      localStorage.setItem(ACTIVE_KEY, id)
+      setActiveId(id)
+    },
+    refresh: () => loadMemberships(session),
+    signOut: async () => {
+      await supabase.auth.signOut()
+      localStorage.removeItem(ACTIVE_KEY)
+    },
+  }
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext)
+  if (!ctx) throw new Error('useAuth must be used inside AuthProvider')
+  return ctx
+}

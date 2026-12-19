@@ -1,0 +1,33 @@
+import { NavLink, Outlet } from 'react-router-dom'
+import { useAuth } from '../lib/auth'
+import { useOnline } from '../lib/useOnline'
+
+export default function Layout() {
+  const { active, memberships, setActiveCompany, signOut } = useAuth()
+  const online = useOnline()
+
+  return (
+    <div className="shell">
+      <header className="topbar">
+        {memberships.length > 1 ? (
+          <select value={active?.company_id} onChange={(e) => setActiveCompany(e.target.value)} aria-label="Company">
+            {memberships.map((m) => (
+              <option key={m.company_id} value={m.company_id}>{m.companies?.name}</option>
+            ))}
+          </select>
+        ) : (
+          <strong>{active?.companies?.name}</strong>
+        )}
+        <span className={`status ${online ? 'on' : 'off'}`}>{online ? 'Online' : 'Offline'}</span>
+        <button className="link" onClick={signOut}>Sign out</button>
+      </header>
+      <main>
+        <Outlet />
+      </main>
+      <nav className="bottomnav">
+        <NavLink to="/" end>Home</NavLink>
+        <NavLink to="/team">Team</NavLink>
+      </nav>
+    </div>
+  )
+}

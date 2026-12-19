@@ -1,0 +1,42 @@
+# Lawn Care App (working name)
+
+A multi-company job management app for lawn care businesses: owners create and schedule jobs, crews complete them from their phones (even offline), and clients get automatic updates.
+
+It is an installable PWA built with React, Vite and TypeScript, with Supabase (Postgres) for logins, data and photos.
+
+## How company data stays separate
+
+All companies share one database. Every business table carries a `company_id`, and Postgres row-level security refuses any read or write outside the companies the signed-in user belongs to. Companies and memberships are only created through the `create_company` and `accept_invite` functions, so nobody can add themselves to another company. See `supabase/migrations/` and the isolation test in `supabase/tests/`.
+
+## Set up
+
+1. Create a free project at [supabase.com](https://supabase.com).
+2. In the Supabase dashboard, open **SQL Editor** and run each file in `supabase/migrations/` in order.
+3. Copy `.env.example` to `.env.local` and paste your project URL and anon key from **Project Settings > API**.
+4. Install and run:
+
+   ```bash
+   npm install
+   npm run dev
+   ```
+
+5. Open the app, choose **Create a company account**, then invite crew from the **Team** tab. Invite links can be texted to crew members.
+
+Supabase asks new users to confirm their email by default. The app handles that: the company is created the first time the owner signs in after confirming.
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Local dev server |
+| `npm run build` | Type check and production build (includes the service worker) |
+| `npm run lint` | Lint |
+| `scripts/test-db.sh` | Applies migrations to a throwaway Postgres and runs the company isolation test |
+
+## Roadmap
+
+1. Company signup, login, crew invites (done)
+2. Clients, properties, jobs, recurring schedule, calendar
+3. Crew field view with offline sync and photos
+4. Automatic texts and emails to clients
+5. Basic reports
