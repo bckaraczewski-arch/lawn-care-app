@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import ClientMessages from '../components/ClientMessages'
 import JobDialog from '../components/JobDialog'
 import PlanForm from '../components/PlanForm'
@@ -165,6 +165,7 @@ export default function ClientDetail() {
 }
 
 function ClientForm({ client, onDone }: { client: Client; onDone: () => void }) {
+  const navigate = useNavigate()
   const [form, setForm] = useState({
     name: client.name, phone: client.phone ?? '', email: client.email ?? '', notes: client.notes, sms_opt_in: client.sms_opt_in,
   })
@@ -182,7 +183,7 @@ function ClientForm({ client, onDone }: { client: Client; onDone: () => void }) 
 
   async function archive() {
     await supabase.from('clients').update({ archived: true }).eq('id', client.id)
-    window.location.assign('/clients')
+    navigate('/clients')
   }
 
   return (

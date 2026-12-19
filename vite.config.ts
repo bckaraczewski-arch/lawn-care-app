@@ -5,7 +5,11 @@ import { VitePWA } from 'vite-plugin-pwa'
 // APP_NAME is a working title until the product is named.
 const APP_NAME = 'Lawn Care App'
 
+// BASE_PATH lets the same build run at a sub-path, e.g. /lawn-care-app/ on GitHub Pages.
+const base = process.env.BASE_PATH ?? '/'
+
 export default defineConfig({
+  base,
   plugins: [
     react(),
     VitePWA({
@@ -18,7 +22,8 @@ export default defineConfig({
         theme_color: '#0F3D2E',
         background_color: '#F7F8F3',
         display: 'standalone',
-        start_url: '/',
+        start_url: base,
+        scope: base,
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
@@ -27,7 +32,7 @@ export default defineConfig({
       },
       workbox: {
         // App shell is cached so the app opens with no signal.
-        navigateFallback: '/index.html',
+        navigateFallback: `${base}index.html`,
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // Keep the fonts on the phone so the app looks right offline.
         runtimeCaching: [

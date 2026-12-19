@@ -36,7 +36,7 @@ export default function Team() {
     void load()
   }, [load])
 
-  const linkFor = (token: string) => `${window.location.origin}/invite/${token}`
+  const linkFor = (token: string) => `${window.location.origin}${import.meta.env.BASE_URL}invite/${token}`
 
   async function share(inv: Invite) {
     const url = linkFor(inv.token)
