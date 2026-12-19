@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import ClientMessages from '../components/ClientMessages'
 import JobDialog from '../components/JobDialog'
 import PlanForm from '../components/PlanForm'
 import { useAuth } from '../lib/auth'
@@ -147,6 +148,8 @@ export default function ClientDetail() {
           </ul>
         )}
       </section>
+
+      {isOwner && <ClientMessages client={client} />}
 
       {jobDialog && (
         <JobDialog

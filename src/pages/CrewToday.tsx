@@ -3,7 +3,8 @@ import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
 import JobPhotos from '../components/JobPhotos'
 import { useAuth } from '../lib/auth'
 import { formatDay, today } from '../lib/dates'
-import { addPhotoOffline, compressImage, db, refreshCrewJobs, updateJobOffline, type CachedJob } from '../lib/offline'
+import { loadSmsTemplates, render, smsHref, type Template } from '../lib/messages'
+import { addPhotoOffline, compressImage, db, logSmsOffline, refreshCrewJobs, updateJobOffline, type CachedJob } from '../lib/offline'
 import { STATUS_LABEL, type JobStatus } from '../lib/types'
 import { useOnline } from '../lib/useOnline'
 
@@ -17,6 +18,11 @@ export default function CrewToday() {
   const [open, setOpen] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [lastSync, setLastSync] = useState<Date | null>(null)
+  const [templates, setTemplates] = useState<Template[]>([])
+
+  useEffect(() => {
+    void loadSmsTemplates(companyId).then(setTemplates)
+  }, [companyId, online])
 
   useEffect(() => {
     if (!online) return
@@ -52,7 +58,7 @@ export default function CrewToday() {
       {lastSync && <p className="muted small">Updated {lastSync.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</p>}
 
       {sorted.map((j, i) => (
-        <Stop key={j.id} job={j} index={i} open={open === j.id} onToggle={() => setOpen(open === j.id ? null : j.id)} readOnly={tomorrow} />
+        <Stop key={j.id} job={j} index={i} open={open === j.id} onToggle={() => setOpen(open === j.id ? null : j.id)} readOnly={tomorrow} templates={templates} companyName={active!.companies?.name ?? ''} />
       ))}
     </div>
   )
@@ -64,7 +70,17 @@ function formatTomorrow() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-function Stop({ job, index, open, onToggle, readOnly }: { job: CachedJob; index: number; open: boolean; onToggle: () => void; readOnly: boolean }) {
+interface StopProps {
+  job: CachedJob
+  index: number
+  open: boolean
+  onToggle: () => void
+  readOnly: boolean
+  templates: Template[]
+  companyName: string
+}
+
+function Stop({ job, index, open, onToggle, readOnly, templates, companyName }: StopProps) {
   const p = job.properties
   const addr = [p?.address, p?.city].filter(Boolean).join(', ')
   const [notes, setNotes] = useState(job.crew_notes)
@@ -74,6 +90,21 @@ function Stop({ job, index, open, onToggle, readOnly }: { job: CachedJob; index:
   const previews = useMemo(() => (pendingPhotos ?? []).map((ph) => ({ id: ph.id, url: URL.createObjectURL(ph.blob), kind: ph.kind })), [pendingPhotos])
   useEffect(() => () => previews.forEach((x) => URL.revokeObjectURL(x.url)), [previews])
   const unsent = useLiveQuery(() => db.outbox.where('jobId').equals(job.id).count(), [job.id])
+
+  const phone = p?.clients?.phone
+  function textFor(kind: 'on_the_way' | 'completed') {
+    const t = templates.find((x) => x.kind === kind)
+    if (!t || !phone || !p?.clients) return null
+    const body = render(t.body, {
+      client: p.clients.name, company: companyName, service: job.services?.name ?? '', date: job.scheduled_date, address: p.address,
+    })
+    return {
+      href: smsHref(phone, body),
+      log: () => void logSmsOffline({ jobId: job.id, companyId: job.company_id, clientId: p.clients!.id, kind, to: phone, body }),
+    }
+  }
+  const otw = textFor('on_the_way')
+  const doneText = textFor('completed')
 
   function setStatus(status: JobStatus) {
     const patch: Parameters<typeof updateJobOffline>[1] = { status }
@@ -117,7 +148,9 @@ function Stop({ job, index, open, onToggle, readOnly }: { job: CachedJob; index:
           {(p?.notes || job.notes) && <p className="small">{[p?.notes, job.notes].filter(Boolean).join(' · ')}</p>}
           <div className="row">
             <a className="pill" href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(addr)}`} target="_blank" rel="noreferrer">Directions</a>
-            {p?.clients?.phone && <a className="pill" href={`tel:${p.clients.phone}`}>Call client</a>}
+            {phone && <a className="pill" href={`tel:${phone}`}>Call client</a>}
+            {!readOnly && otw && <a className="pill" href={otw.href} onClick={otw.log}>Text: on my way</a>}
+            {!readOnly && doneText && job.status === 'done' && <a className="pill" href={doneText.href} onClick={doneText.log}>Text: all done</a>}
           </div>
           {!readOnly && (
             <>

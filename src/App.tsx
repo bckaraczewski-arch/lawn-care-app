@@ -8,6 +8,7 @@ import ClientDetail from './pages/ClientDetail'
 import Clients from './pages/Clients'
 import Home from './pages/Home'
 import Schedule from './pages/Schedule'
+import Settings from './pages/Settings'
 import SignIn from './pages/SignIn'
 import SignUp from './pages/SignUp'
 import Team from './pages/Team'
@@ -60,6 +61,7 @@ export default function App() {
             <Route path="clients" element={<Clients />} />
             <Route path="clients/:id" element={<ClientDetail />} />
             <Route path="team" element={<Team />} />
+            <Route path="settings" element={<OwnerOnly><Settings /></OwnerOnly>} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

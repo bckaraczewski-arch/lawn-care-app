@@ -13,6 +13,8 @@ export interface OutboxItem {
   id?: number
   jobId: string
   patch: Partial<Pick<JobRow, 'status' | 'crew_notes' | 'started_at' | 'completed_at'>>
+  /** When set, this item logs a text sent from the phone instead of changing the job. */
+  message?: { id: string; company_id: string; client_id: string; kind: string; to_address: string; body: string; created_at: string }
   createdAt: number
   attempts: number
   lastError?: string
@@ -85,6 +87,21 @@ export async function updateJobOffline(jobId: string, patch: OutboxItem['patch']
   void flush()
 }
 
+/** Record that a text was sent from this phone (synced to the client's message history). */
+export async function logSmsOffline(m: { jobId: string; companyId: string; clientId: string; kind: string; to: string; body: string }) {
+  await db.outbox.add({
+    jobId: m.jobId,
+    patch: {},
+    message: {
+      id: crypto.randomUUID(), company_id: m.companyId, client_id: m.clientId, kind: m.kind,
+      to_address: m.to, body: m.body, created_at: new Date().toISOString(),
+    },
+    createdAt: Date.now(),
+    attempts: 0,
+  })
+  void flush()
+}
+
 export async function addPhotoOffline(p: Omit<PendingPhoto, 'id' | 'attempts' | 'takenAt'>) {
   await db.photos.add({ ...p, id: crypto.randomUUID(), takenAt: new Date().toISOString(), attempts: 0 })
   void flush()
@@ -110,7 +127,15 @@ async function doFlush() {
   if (!data.session) return
 
   for (const item of await db.outbox.orderBy('createdAt').toArray()) {
-    const { error } = await supabase.from('jobs').update(item.patch).eq('id', item.jobId)
+    let error
+    if (item.message) {
+      const res = await supabase.from('messages').insert({
+        ...item.message, job_id: item.jobId, channel: 'sms', status: 'sent_from_phone',
+      })
+      error = res.error?.code === '23505' ? null : res.error // already logged on an earlier try
+    } else {
+      error = (await supabase.from('jobs').update(item.patch).eq('id', item.jobId)).error
+    }
     if (!error) {
       await db.outbox.delete(item.id!)
     } else if (isNetworkError(error)) {

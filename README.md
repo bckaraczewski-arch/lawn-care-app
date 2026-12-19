@@ -24,6 +24,13 @@ All companies share one database. Every business table carries a `company_id`, a
 
 Supabase asks new users to confirm their email by default. The app handles that: the company is created the first time the owner signs in after confirming.
 
+## Automatic client emails
+
+1. Create a [Resend](https://resend.com) account and verify a sending domain you own.
+2. Deploy `supabase/functions/send-messages` (dashboard: Edge Functions > Deploy a new function > Via Editor, name it `send-messages`, paste `index.ts`, and turn off "Verify JWT").
+3. Add Edge Function secrets: `RESEND_API_KEY`, `EMAIL_FROM` (for example `Updates <updates@yourdomain.com>`), and `CRON_SECRET` (any long random string).
+4. Fill in and run `supabase/setup-email-scheduler.sql` in the SQL Editor. It calls the function every 5 minutes.
+
 ## Scripts
 
 | Command | What it does |
@@ -39,5 +46,6 @@ Supabase asks new users to confirm their email by default. The app handles that:
 1. Company signup, login, crew invites (done)
 2. Clients, properties, jobs, recurring schedule, weekly calendar, crew "today" list (done)
 3. Offline sync and photos for the crew view
-4. Automatic texts and emails to clients
+4. Client messages: automatic reminder and job-complete emails, one-tap texts from the user's phone, message history (done)
+6. Paid automatic texts (Twilio) as an upgrade
 5. Basic reports

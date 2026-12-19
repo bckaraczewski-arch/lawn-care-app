@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { db, startSync } from '../lib/offline'
 import { useOnline } from '../lib/useOnline'
@@ -27,6 +27,7 @@ export default function Layout() {
         )}
         <span className={`status ${online ? 'on' : 'off'}`}>{online ? 'Online' : 'Offline'}</span>
         {pending > 0 && <span className="status off" title="Changes saved on this phone, waiting to send">{pending} to sync</span>}
+        {isOwner && <Link className="toplink" to="/settings">Settings</Link>}
         <button className="link" onClick={signOut}>Sign out</button>
       </header>
       <main>
