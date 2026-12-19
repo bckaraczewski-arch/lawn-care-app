@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import Icon from '../components/Icon'
 import JobDialog from '../components/JobDialog'
 import { useAuth } from '../lib/auth'
 import { addDays, formatDay, money, today, weekStart } from '../lib/dates'
@@ -43,14 +44,17 @@ export default function Schedule() {
 
   return (
     <div className="page wide">
-      <div className="row spread">
-        <h1>Schedule</h1>
-        <button onClick={() => setDialog({ date: today() })}>New job</button>
+      <div className="page-head">
+        <div>
+          <p className="eyebrow">{visible.length} {visible.length === 1 ? 'job' : 'jobs'} · {money(weekTotal)} this week</p>
+          <h1>Schedule</h1>
+        </div>
+        <button onClick={() => setDialog({ date: today() })}><Icon name="plus" size={18} strokeWidth={2.25} /> New job</button>
       </div>
       <div className="row">
-        <button className="secondary" onClick={() => setStart(addDays(start, -7))} aria-label="Previous week">←</button>
+        <button className="secondary icon-btn" onClick={() => setStart(addDays(start, -7))} aria-label="Previous week"><Icon name="chevronLeft" /></button>
         <button className="secondary" onClick={() => setStart(weekStart(today()))}>This week</button>
-        <button className="secondary" onClick={() => setStart(addDays(start, 7))} aria-label="Next week">→</button>
+        <button className="secondary icon-btn" onClick={() => setStart(addDays(start, 7))} aria-label="Next week"><Icon name="chevronRight" /></button>
         <strong>{formatDay(start, { month: 'short', day: 'numeric' })} to {formatDay(end, { month: 'short', day: 'numeric' })}</strong>
         <select className="push" value={crew} onChange={(e) => setCrew(e.target.value)} aria-label="Crew filter">
           <option value="all">All crew</option>
@@ -58,7 +62,6 @@ export default function Schedule() {
           {members.map((m) => <option key={m.user_id} value={m.user_id}>{m.full_name || 'Unnamed'}</option>)}
         </select>
       </div>
-      <p className="muted small">{visible.length} jobs · {money(weekTotal)} this week</p>
 
       <div className="week">
         {days.map((d) => {
@@ -77,7 +80,7 @@ export default function Schedule() {
                   <span className="small">{memberName(j.crew_user_id)}{j.status !== 'scheduled' && ` · ${STATUS_LABEL[j.status]}`}</span>
                 </button>
               ))}
-              <button className="link small" onClick={() => setDialog({ date: d })}>+ Add</button>
+              <button className="link small" onClick={() => setDialog({ date: d })}><Icon name="plus" size={14} /> Add</button>
             </section>
           )
         })}

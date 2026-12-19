@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import Icon from '../components/Icon'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 import type { Client } from '../lib/types'
@@ -70,9 +71,12 @@ export default function Clients() {
 
   return (
     <div className="page">
-      <div className="row spread">
-        <h1>Clients</h1>
-        {isOwner && !adding && <button onClick={() => setAdding(true)}>Add client</button>}
+      <div className="page-head">
+        <div>
+          <p className="eyebrow">{clients.length} active</p>
+          <h1>Clients</h1>
+        </div>
+        {isOwner && !adding && <button onClick={() => setAdding(true)}><Icon name="plus" size={18} strokeWidth={2.25} /> Add client</button>}
       </div>
 
       {adding && (

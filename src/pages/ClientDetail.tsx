@@ -140,7 +140,7 @@ export default function ClientDetail() {
                   <span className="muted small"> · {j.properties?.address} · {memberName(j.crew_user_id)}</span>
                 </span>
                 <span className="row">
-                  <span className={`badge status-${j.status}`}>{STATUS_LABEL[j.status]}</span>
+                  {j.status !== 'scheduled' && <span className={`badge status-${j.status}`}>{STATUS_LABEL[j.status]}</span>}
                   {isOwner && <button className="link" onClick={() => setJobDialog({ job: j })}>Edit</button>}
                 </span>
               </li>

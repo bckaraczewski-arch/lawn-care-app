@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
+import Icon from '../components/Icon'
 import JobPhotos from '../components/JobPhotos'
 import { useAuth } from '../lib/auth'
 import { formatDay, today } from '../lib/dates'
@@ -42,23 +43,44 @@ export default function CrewToday() {
   const remaining = sorted.filter((j) => j.status === 'scheduled' || j.status === 'in_progress').length
   const tomorrow = day !== today()
 
+  const currentId = sorted.find((j) => j.status === 'scheduled' || j.status === 'in_progress')?.id ?? null
+  const doneCount = sorted.length - remaining
+
   return (
-    <div className="page">
-      <div className="row spread">
-        <h1>{tomorrow ? 'Tomorrow' : "Today's route"}</h1>
-        <button className="secondary" onClick={() => setDay(tomorrow ? today() : formatTomorrow())}>
-          {tomorrow ? 'Back to today' : 'Tomorrow'}
-        </button>
-      </div>
-      <p className="muted">
-        {jobs === undefined ? 'Loading…' : sorted.length ? `${remaining} of ${sorted.length} left · ${formatDay(day)}` : `No jobs assigned to you ${tomorrow ? 'tomorrow' : 'today'}.`}
-      </p>
-      {!online && <p className="notice">You're offline. Keep working; changes and photos will send when you have signal.</p>}
-      {loadError && online && <p className="error small">Couldn't refresh jobs: {loadError}. Showing the saved copy.</p>}
+    <div className="page crew">
+      <section className="route-hero">
+        <div className="row spread">
+          <span className="small" style={{ color: 'var(--on-forest-muted)' }}>{formatDay(day, { weekday: 'long', month: 'short', day: 'numeric' })}</span>
+          <button className="secondary" onClick={() => setDay(tomorrow ? today() : formatTomorrow())}>
+            {tomorrow ? 'Back to today' : 'Tomorrow'} <Icon name={tomorrow ? 'chevronLeft' : 'chevronRight'} size={16} />
+          </button>
+        </div>
+        <h1>{tomorrow ? 'Tomorrow' : 'Today’s route'}</h1>
+        {jobs === undefined ? <span className="count">Loading…</span> : sorted.length ? (
+          <>
+            <div className="count"><b>{remaining}</b> of {sorted.length} stops left</div>
+            <div className="progress"><div style={{ width: `${(doneCount / sorted.length) * 100}%` }} /></div>
+          </>
+        ) : (
+          <div className="count">No jobs assigned to you {tomorrow ? 'tomorrow' : 'today'}.</div>
+        )}
+      </section>
+      {!online && <p className="notice">You’re offline. Keep working. Changes and photos will send when you have signal.</p>}
+      {loadError && online && <p className="error small">Couldn’t refresh jobs: {loadError}. Showing the saved copy.</p>}
       {lastSync && <p className="muted small">Updated {lastSync.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</p>}
 
       {sorted.map((j, i) => (
-        <Stop key={j.id} job={j} index={i} open={open === j.id} onToggle={() => setOpen(open === j.id ? null : j.id)} readOnly={tomorrow} templates={templates} companyName={active!.companies?.name ?? ''} />
+        <Stop
+          key={j.id}
+          job={j}
+          index={i}
+          current={!tomorrow && j.id === currentId}
+          open={open === j.id || (open === null && !tomorrow && j.id === currentId)}
+          onToggle={() => setOpen(open === j.id || (open === null && j.id === currentId) ? '' : j.id)}
+          readOnly={tomorrow}
+          templates={templates}
+          companyName={active!.companies?.name ?? ''}
+        />
       ))}
     </div>
   )
@@ -73,6 +95,7 @@ function formatTomorrow() {
 interface StopProps {
   job: CachedJob
   index: number
+  current: boolean
   open: boolean
   onToggle: () => void
   readOnly: boolean
@@ -80,7 +103,7 @@ interface StopProps {
   companyName: string
 }
 
-function Stop({ job, index, open, onToggle, readOnly, templates, companyName }: StopProps) {
+function Stop({ job, index, current, open, onToggle, readOnly, templates, companyName }: StopProps) {
   const p = job.properties
   const addr = [p?.address, p?.city].filter(Boolean).join(', ')
   const [notes, setNotes] = useState(job.crew_notes)
@@ -133,41 +156,37 @@ function Stop({ job, index, open, onToggle, readOnly, templates, companyName }: 
   }
 
   return (
-    <section className={`card stop status-${job.status}`}>
-      <button className="stop-head" onClick={onToggle}>
-        <span className="num">{index + 1}</span>
+    <section className={`card stop status-${job.status} ${current ? 'current' : ''}`}>
+      <button className="stop-head" onClick={onToggle} aria-expanded={open}>
+        <span className="num">{job.status === 'done' ? <Icon name="check" size={18} strokeWidth={2.5} /> : index + 1}</span>
         <span>
           <strong>{p?.clients?.name}</strong>
-          <span className="small">{job.services?.name} · {addr}</span>
+          <span className="small muted">{job.services?.name} · {addr}</span>
         </span>
-        <span className={`badge status-${job.status}`}>{STATUS_LABEL[job.status]}</span>
+        {current ? <span className="badge">Now</span> : job.status !== 'scheduled' && <span className={`badge status-${job.status}`}>{STATUS_LABEL[job.status]}</span>}
       </button>
       {open && (
         <div className="form">
-          {p?.gate_code && <p><strong>Gate code:</strong> {p.gate_code}</p>}
-          {(p?.notes || job.notes) && <p className="small">{[p?.notes, job.notes].filter(Boolean).join(' · ')}</p>}
-          <div className="row">
-            <a className="pill" href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(addr)}`} target="_blank" rel="noreferrer">Directions</a>
-            {phone && <a className="pill" href={`tel:${phone}`}>Call client</a>}
-            {!readOnly && otw && <a className="pill" href={otw.href} onClick={otw.log}>Text: on my way</a>}
-            {!readOnly && doneText && job.status === 'done' && <a className="pill" href={doneText.href} onClick={doneText.log}>Text: all done</a>}
+          {(p?.gate_code || p?.notes || job.notes) && (
+            <p className="info">
+              {p?.gate_code && <>Gate code <b>{p.gate_code}</b></>}
+              {p?.gate_code && (p?.notes || job.notes) && ' · '}
+              {[p?.notes, job.notes].filter(Boolean).join(' · ')}
+            </p>
+          )}
+          <div className="actions">
+            <a className="action" href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(addr)}`} target="_blank" rel="noreferrer"><Icon name="navigate" size={22} />Directions</a>
+            {phone && <a className="action" href={`tel:${phone}`}><Icon name="phone" size={22} />Call</a>}
+            {!readOnly && otw && <a className="action" href={otw.href} onClick={otw.log}><Icon name="message" size={22} />On my way</a>}
+            {!readOnly && (
+              <label className="action">
+                <Icon name="camera" size={22} />{busy ? 'Saving…' : 'Photo'}
+                <input type="file" accept="image/*" capture="environment" multiple onChange={(e) => onPhoto(e, job.status === 'done' ? 'after' : job.status === 'scheduled' ? 'before' : 'after')} disabled={busy} aria-label="Add photo" />
+              </label>
+            )}
           </div>
           {!readOnly && (
             <>
-              <label>Notes for the office
-                <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => notes !== job.crew_notes && void updateJobOffline(job.id, { crew_notes: notes })} />
-              </label>
-              <div className="row">
-                <label className="pill file">
-                  Before photo
-                  <input type="file" accept="image/*" capture="environment" multiple onChange={(e) => onPhoto(e, 'before')} disabled={busy} />
-                </label>
-                <label className="pill file">
-                  After photo
-                  <input type="file" accept="image/*" capture="environment" multiple onChange={(e) => onPhoto(e, 'after')} disabled={busy} />
-                </label>
-                {busy && <span className="muted small">Saving photo…</span>}
-              </div>
               {photoError && <p className="error small">{photoError}</p>}
               {previews.length > 0 && (
                 <div className="photos">
@@ -177,13 +196,19 @@ function Stop({ job, index, open, onToggle, readOnly, templates, companyName }: 
                 </div>
               )}
               <JobPhotos jobId={job.id} refreshKey={pendingPhotos?.length ?? 0} />
+              <label>Notes for the office
+                <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => notes !== job.crew_notes && void updateJobOffline(job.id, { crew_notes: notes })} />
+              </label>
+              {(job.status === 'scheduled' || job.status === 'in_progress') && (
+                <button className="big" onClick={() => setStatus('done')}><Icon name="check" size={20} strokeWidth={2.5} /> Mark done</button>
+              )}
               <div className="row">
-                {job.status === 'scheduled' && <button onClick={() => setStatus('in_progress')}>Start</button>}
-                {(job.status === 'scheduled' || job.status === 'in_progress') && <button onClick={() => setStatus('done')}>Mark done</button>}
-                {job.status === 'scheduled' && <button className="secondary" onClick={() => setStatus('skipped')}>Skip</button>}
-                {(job.status === 'done' || job.status === 'skipped') && <button className="secondary" onClick={() => setStatus('scheduled')}>Undo</button>}
+                {job.status === 'scheduled' && <button className="secondary" onClick={() => setStatus('in_progress')}><Icon name="play" size={16} /> Start</button>}
+                {job.status === 'scheduled' && <button className="secondary" onClick={() => setStatus('skipped')}><Icon name="skip" size={16} /> Skip</button>}
+                {(job.status === 'done' || job.status === 'skipped') && <button className="secondary" onClick={() => setStatus('scheduled')}><Icon name="undo" size={16} /> Undo</button>}
+                {doneText && job.status === 'done' && <a className="pill" href={doneText.href} onClick={doneText.log}><Icon name="message" size={16} /> Text: all done</a>}
               </div>
-              {!!unsent && <p className="muted small">Saved on this phone. Will sync when online.</p>}
+              {!!unsent && <p className="muted small"><Icon name="cloud" size={14} /> Saved on this phone. Will sync when online.</p>}
             </>
           )}
         </div>

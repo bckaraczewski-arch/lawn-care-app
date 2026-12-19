@@ -15,8 +15,8 @@ export default defineConfig({
         name: APP_NAME,
         short_name: 'Lawn Care',
         description: 'Create jobs, track crews, and keep clients in the loop.',
-        theme_color: '#2f7d32',
-        background_color: '#f6f8f5',
+        theme_color: '#0F3D2E',
+        background_color: '#F7F8F3',
         display: 'standalone',
         start_url: '/',
         icons: [
@@ -29,6 +29,14 @@ export default defineConfig({
         // App shell is cached so the app opens with no signal.
         navigateFallback: '/index.html',
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Keep the fonts on the phone so the app looks right offline.
+        runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'google-fonts', expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 } },
+          },
+        ],
       },
     }),
   ],

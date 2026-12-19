@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import Brand from '../components/Brand'
 import { supabase } from '../lib/supabase'
 
 export default function SignIn() {
@@ -24,6 +25,7 @@ export default function SignIn() {
   return (
     <div className="auth-page">
       <form className="card" onSubmit={onSubmit}>
+        <Brand />
         <h1>Sign in</h1>
         <label>
           Email

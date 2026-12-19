@@ -1,6 +1,7 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
+import Brand from '../components/Brand'
 import { supabase, type Role } from '../lib/supabase'
 
 /** A crew member opens the invite link the owner texted them. */
@@ -73,6 +74,7 @@ export default function AcceptInvite() {
   return (
     <div className="auth-page">
       <form className="card" onSubmit={onSubmit}>
+        <Brand />
         <h1>Join {invite.company_name}</h1>
         <p className="muted">You've been invited as {invite.role === 'owner' ? 'an owner' : 'a crew member'}.</p>
         {!session && (

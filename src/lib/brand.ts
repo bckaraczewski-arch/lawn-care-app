@@ -1,0 +1,2 @@
+/** Working title until the product is named. */
+export const APP_NAME = 'Lawn Care App'

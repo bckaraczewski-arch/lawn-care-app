@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { savePendingCompany, useAuth } from '../lib/auth'
+import Brand from '../components/Brand'
 import { supabase } from '../lib/supabase'
 
 /** Owner signup: creates the login, then the company with the owner as its first member. */
@@ -64,6 +65,7 @@ export default function SignUp() {
   return (
     <div className="auth-page">
       <form className="card" onSubmit={onSubmit}>
+        <Brand />
         <h1>Create your company account</h1>
         <label>
           Your name
