@@ -24,6 +24,11 @@ All companies share one database. Every business table carries a `company_id`, a
 
 Supabase asks new users to confirm their email by default. The app handles that: the company is created the first time the owner signs in after confirming.
 
+## Live site
+
+Every push to `main` builds and deploys to GitHub Pages: https://bckaraczewski-arch.github.io/lawn-care-app/
+(Settings > Pages > Source must be "GitHub Actions"). The Supabase URL and publishable key in the workflow are public values.
+
 ## Automatic client emails
 
 1. Create a [Resend](https://resend.com) account and verify a sending domain you own.
