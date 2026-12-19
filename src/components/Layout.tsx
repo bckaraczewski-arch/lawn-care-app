@@ -5,6 +5,7 @@ import { useOnline } from '../lib/useOnline'
 export default function Layout() {
   const { active, memberships, setActiveCompany, signOut } = useAuth()
   const online = useOnline()
+  const isOwner = active?.role === 'owner'
 
   return (
     <div className="shell">
@@ -25,7 +26,9 @@ export default function Layout() {
         <Outlet />
       </main>
       <nav className="bottomnav">
-        <NavLink to="/" end>Home</NavLink>
+        <NavLink to="/" end>{isOwner ? 'Home' : 'Today'}</NavLink>
+        {isOwner && <NavLink to="/schedule">Schedule</NavLink>}
+        <NavLink to="/clients">Clients</NavLink>
         <NavLink to="/team">Team</NavLink>
       </nav>
     </div>

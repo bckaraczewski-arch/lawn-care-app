@@ -4,7 +4,10 @@ import Layout from './components/Layout'
 import { AuthProvider, useAuth } from './lib/auth'
 import { supabaseConfigured } from './lib/supabase'
 import AcceptInvite from './pages/AcceptInvite'
+import ClientDetail from './pages/ClientDetail'
+import Clients from './pages/Clients'
 import Home from './pages/Home'
+import Schedule from './pages/Schedule'
 import SignIn from './pages/SignIn'
 import SignUp from './pages/SignUp'
 import Team from './pages/Team'
@@ -24,6 +27,11 @@ function RequireCompany({ children }: { children: ReactNode }) {
       </div>
     )
   return children
+}
+
+function OwnerOnly({ children }: { children: ReactNode }) {
+  const { active } = useAuth()
+  return active?.role === 'owner' ? children : <Navigate to="/" replace />
 }
 
 function SetupNotice() {
@@ -48,6 +56,9 @@ export default function App() {
           <Route path="/invite/:token" element={<AcceptInvite />} />
           <Route element={<RequireCompany><Layout /></RequireCompany>}>
             <Route index element={<Home />} />
+            <Route path="schedule" element={<OwnerOnly><Schedule /></OwnerOnly>} />
+            <Route path="clients" element={<Clients />} />
+            <Route path="clients/:id" element={<ClientDetail />} />
             <Route path="team" element={<Team />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

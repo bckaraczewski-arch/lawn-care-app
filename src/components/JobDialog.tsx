@@ -1,0 +1,135 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { useAuth } from '../lib/auth'
+import { supabase } from '../lib/supabase'
+import { STATUS_LABEL, type Job, type JobStatus, type Member, type Service } from '../lib/types'
+
+interface PropertyOption { id: string; address: string; clients: { name: string } | null }
+
+interface Props {
+  job?: Job
+  /** Prefill for a new job. */
+  defaults?: { property_id?: string; scheduled_date?: string; crew_user_id?: string | null }
+  services: Service[]
+  members: Member[]
+  onClose: (changed: boolean) => void
+}
+
+/** Create a one-time job, or edit any job (move date, reassign, price, status). */
+export default function JobDialog({ job, defaults, services, members, onClose }: Props) {
+  const { active } = useAuth()
+  const companyId = active!.company_id
+  const [properties, setProperties] = useState<PropertyOption[]>([])
+  const [form, setForm] = useState({
+    property_id: job?.property_id ?? defaults?.property_id ?? '',
+    service_id: job?.service_id ?? services[0]?.id ?? '',
+    scheduled_date: job?.scheduled_date ?? defaults?.scheduled_date ?? '',
+    crew_user_id: job?.crew_user_id ?? defaults?.crew_user_id ?? '',
+    price: String(job?.price ?? services[0]?.default_price ?? ''),
+    notes: job?.notes ?? '',
+    status: job?.status ?? ('scheduled' as JobStatus),
+  })
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    if (job || defaults?.property_id) return
+    supabase
+      .from('properties')
+      .select('id, address, clients(name)')
+      .eq('company_id', companyId)
+      .order('address')
+      .then(({ data }) => setProperties((data as unknown as PropertyOption[]) ?? []))
+  }, [companyId, job, defaults?.property_id])
+
+  const set = (k: keyof typeof form) => (e: { target: { value: string } }) => {
+    const next = { ...form, [k]: e.target.value }
+    if (k === 'service_id' && !job) {
+      const s = services.find((x) => x.id === e.target.value)
+      if (s) next.price = String(s.default_price)
+    }
+    setForm(next)
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    setError(null)
+    const row = {
+      property_id: form.property_id,
+      service_id: form.service_id,
+      scheduled_date: form.scheduled_date,
+      crew_user_id: form.crew_user_id || null,
+      price: Number(form.price) || 0,
+      notes: form.notes,
+      status: form.status,
+    }
+    const res = job
+      ? await supabase.from('jobs').update(row).eq('id', job.id)
+      : await supabase.from('jobs').insert({ ...row, company_id: companyId })
+    setBusy(false)
+    if (res.error) setError(res.error.message)
+    else onClose(true)
+  }
+
+  async function remove() {
+    if (!job) return
+    // Recurring visits are canceled, not deleted, so the plan doesn't recreate them.
+    const res = job.plan_id
+      ? await supabase.from('jobs').update({ status: 'canceled' }).eq('id', job.id)
+      : await supabase.from('jobs').delete().eq('id', job.id)
+    if (res.error) setError(res.error.message)
+    else onClose(true)
+  }
+
+  return (
+    <div className="overlay" onClick={() => onClose(false)}>
+      <form className="card form dialog" onSubmit={submit} onClick={(e) => e.stopPropagation()}>
+        <h2>{job ? 'Edit job' : 'New job'}</h2>
+        {!job && !defaults?.property_id && (
+          <label>Property
+            <select required value={form.property_id} onChange={set('property_id')}>
+              <option value="">Choose a client's property</option>
+              {properties.map((p) => (
+                <option key={p.id} value={p.id}>{p.clients?.name} · {p.address}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        <div className="grid2">
+          <label>Service
+            <select required value={form.service_id} onChange={set('service_id')}>
+              {services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+          </label>
+          <label>Date<input type="date" required value={form.scheduled_date} onChange={set('scheduled_date')} /></label>
+          <label>Crew
+            <select value={form.crew_user_id} onChange={set('crew_user_id')}>
+              <option value="">Unassigned</option>
+              {members.map((m) => <option key={m.user_id} value={m.user_id}>{m.full_name || 'Unnamed'}</option>)}
+            </select>
+          </label>
+          <label>Price ($)<input type="number" min="0" step="0.01" inputMode="decimal" value={form.price} onChange={set('price')} /></label>
+          {job && (
+            <label>Status
+              <select value={form.status} onChange={set('status')}>
+                {Object.entries(STATUS_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+            </label>
+          )}
+        </div>
+        <label>Notes for the crew<input value={form.notes} onChange={set('notes')} /></label>
+        {job?.crew_notes && <p className="small"><strong>Crew notes:</strong> {job.crew_notes}</p>}
+        {error && <p className="error">{error}</p>}
+        <div className="row">
+          <button disabled={busy}>{job ? 'Save' : 'Add job'}</button>
+          <button type="button" className="secondary" onClick={() => onClose(false)}>Close</button>
+          {job && (
+            <button type="button" className="link danger push" onClick={remove}>
+              {job.plan_id ? 'Cancel this visit' : 'Delete job'}
+            </button>
+          )}
+        </div>
+      </form>
+    </div>
+  )
+}

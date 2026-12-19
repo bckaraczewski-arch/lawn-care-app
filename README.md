@@ -31,12 +31,12 @@ Supabase asks new users to confirm their email by default. The app handles that:
 | `npm run dev` | Local dev server |
 | `npm run build` | Type check and production build (includes the service worker) |
 | `npm run lint` | Lint |
-| `scripts/test-db.sh` | Applies migrations to a throwaway Postgres and runs the company isolation test |
+| `scripts/test-db.sh` | Applies migrations to a throwaway Postgres and runs the database tests (company isolation, crew limits, recurring jobs) |
 
 ## Roadmap
 
 1. Company signup, login, crew invites (done)
-2. Clients, properties, jobs, recurring schedule, calendar
-3. Crew field view with offline sync and photos
+2. Clients, properties, jobs, recurring schedule, weekly calendar, crew "today" list (done)
+3. Offline sync and photos for the crew view
 4. Automatic texts and emails to clients
 5. Basic reports

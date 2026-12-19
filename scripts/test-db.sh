@@ -11,4 +11,4 @@ trap 'pg_ctl -D "$TMP/data" stop -m fast >/dev/null; rm -rf "$TMP"' EXIT
 PSQL=(psql -h "$TMP" -p "$PORT" -U postgres -q)
 "${PSQL[@]}" -v ON_ERROR_STOP=1 -f "$ROOT/supabase/tests/00_supabase_stub.sql"
 for f in "$ROOT"/supabase/migrations/*.sql; do "${PSQL[@]}" -v ON_ERROR_STOP=1 -f "$f"; done
-"${PSQL[@]}" -f "$ROOT/supabase/tests/rls_isolation.sql"
+for t in "$ROOT"/supabase/tests/[a-z]*.sql; do echo "== $(basename "$t")"; "${PSQL[@]}" -f "$t"; done
