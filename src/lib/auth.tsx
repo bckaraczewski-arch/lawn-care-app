@@ -1,5 +1,5 @@
 import type { Session } from '@supabase/supabase-js'
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { db, flush } from './offline'
 import { supabase, type Membership } from './supabase'
 
@@ -37,7 +37,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [memberships, setMemberships] = useState<Membership[]>([])
   const [activeId, setActiveId] = useState<string | null>(() => localStorage.getItem(ACTIVE_KEY))
 
+  // Several loads can overlap (sign-in event, then a refresh after creating a company).
+  // Only the most recent one is allowed to set state.
+  const loadSeq = useRef(0)
   const loadMemberships = useCallback(async (s: Session | null) => {
+    const seq = ++loadSeq.current
     if (!s) {
       setMemberships([])
       return
@@ -48,7 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .select('company_id, role, full_name, companies(id, name)')
       .eq('user_id', s.user.id)
       .order('created_at')
-    setMemberships((data as unknown as Membership[]) ?? [])
+    if (seq === loadSeq.current) setMemberships((data as unknown as Membership[]) ?? [])
   }, [])
 
   useEffect(() => {
@@ -75,7 +79,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(ACTIVE_KEY, id)
       setActiveId(id)
     },
-    refresh: () => loadMemberships(session),
+    // Reads the session fresh: right after sign-up, the `session` in this render is still null.
+    refresh: async () => loadMemberships((await supabase.auth.getSession()).data.session),
     signOut: async () => {
       await flush()
       const unsent = (await db.outbox.count()) + (await db.photos.count())

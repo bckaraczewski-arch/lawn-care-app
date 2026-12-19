@@ -31,6 +31,7 @@ Supabase asks new users to confirm their email by default. The app handles that:
 | `npm run dev` | Local dev server |
 | `npm run build` | Type check and production build (includes the service worker) |
 | `npm run lint` | Lint |
+| `node --env-file=.env.local scripts/smoke-test.mjs` | End-to-end check against your real Supabase project (needs Confirm email off; creates test companies) |
 | `scripts/test-db.sh` | Applies migrations to a throwaway Postgres and runs the database tests (company isolation, crew limits, recurring jobs) |
 
 ## Roadmap
