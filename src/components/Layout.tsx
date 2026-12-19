@@ -1,11 +1,17 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useEffect } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
+import { db, startSync } from '../lib/offline'
 import { useOnline } from '../lib/useOnline'
 
 export default function Layout() {
   const { active, memberships, setActiveCompany, signOut } = useAuth()
   const online = useOnline()
   const isOwner = active?.role === 'owner'
+  const pending = useLiveQuery(async () => (await db.outbox.count()) + (await db.photos.count()), [], 0)
+
+  useEffect(() => startSync(), [])
 
   return (
     <div className="shell">
@@ -20,6 +26,7 @@ export default function Layout() {
           <strong>{active?.companies?.name}</strong>
         )}
         <span className={`status ${online ? 'on' : 'off'}`}>{online ? 'Online' : 'Offline'}</span>
+        {pending > 0 && <span className="status off" title="Changes saved on this phone, waiting to send">{pending} to sync</span>}
         <button className="link" onClick={signOut}>Sign out</button>
       </header>
       <main>

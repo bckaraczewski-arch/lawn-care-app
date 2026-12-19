@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../lib/auth'
+import JobPhotos from './JobPhotos'
 import { supabase } from '../lib/supabase'
 import { STATUS_LABEL, type Job, type JobStatus, type Member, type Service } from '../lib/types'
 
@@ -119,6 +120,7 @@ export default function JobDialog({ job, defaults, services, members, onClose }:
         </div>
         <label>Notes for the crew<input value={form.notes} onChange={set('notes')} /></label>
         {job?.crew_notes && <p className="small"><strong>Crew notes:</strong> {job.crew_notes}</p>}
+        {job && <JobPhotos jobId={job.id} />}
         {error && <p className="error">{error}</p>}
         <div className="row">
           <button disabled={busy}>{job ? 'Save' : 'Add job'}</button>

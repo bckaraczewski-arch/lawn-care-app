@@ -1,5 +1,6 @@
 import type { Session } from '@supabase/supabase-js'
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { db, flush } from './offline'
 import { supabase, type Membership } from './supabase'
 
 const ACTIVE_KEY = 'activeCompanyId'
@@ -76,6 +77,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     refresh: () => loadMemberships(session),
     signOut: async () => {
+      await flush()
+      const unsent = (await db.outbox.count()) + (await db.photos.count())
+      if (unsent && !window.confirm(`${unsent} changes haven't synced yet and will be lost if you sign out. Sign out anyway?`)) return
+      await Promise.all([db.jobs.clear(), db.outbox.clear(), db.photos.clear()])
       await supabase.auth.signOut()
       localStorage.removeItem(ACTIVE_KEY)
     },
