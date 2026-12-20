@@ -7,10 +7,22 @@ import { supabase } from '../lib/supabase'
 import { JOB_SELECT, STATUS_LABEL, type JobRow } from '../lib/types'
 import { useCompanyLookups } from '../lib/useCompanyData'
 import CrewToday from './CrewToday'
+import FrontDesk from './FrontDesk'
+import { PortalHome } from './Portal'
 
 export default function Home() {
   const { active } = useAuth()
-  return active?.role === 'owner' ? <OwnerHome /> : <CrewToday />
+  switch (active?.role) {
+    case 'owner':
+    case 'secretary':
+      return <OwnerHome />
+    case 'receptionist':
+      return <FrontDesk />
+    case 'client':
+      return <PortalHome />
+    default:
+      return <CrewToday />
+  }
 }
 
 interface WeekJob { scheduled_date: string; price: number; status: string }

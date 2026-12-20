@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import ClientMessages from '../components/ClientMessages'
+import PortalInvite from '../components/PortalInvite'
 import JobDialog from '../components/JobDialog'
 import PlanForm from '../components/PlanForm'
 import { useAuth } from '../lib/auth'
 import { formatDay, money, today } from '../lib/dates'
+import { isManager, isStaff } from '../lib/roles'
 import { supabase } from '../lib/supabase'
 import { FREQUENCY_LABEL, JOB_SELECT, STATUS_LABEL, type Client, type JobRow, type Plan, type Property } from '../lib/types'
 import { useCompanyLookups } from '../lib/useCompanyData'
@@ -14,7 +16,8 @@ type PropertyWithPlans = Property & { recurring_plans: Plan[] }
 export default function ClientDetail() {
   const { id = '' } = useParams()
   const { active } = useAuth()
-  const isOwner = active?.role === 'owner'
+  const isOwner = isStaff(active?.role)
+  const showMoney = isManager(active?.role)
   const companyId = active!.company_id
   const { services, members, memberName } = useCompanyLookups()
   const [client, setClient] = useState<Client | null>(null)
@@ -70,6 +73,7 @@ export default function ClientDetail() {
             {client.email && <a className="pill" href={`mailto:${client.email}`}>{client.email}</a>}
           </div>
           {client.notes && <p>{client.notes}</p>}
+          {showMoney && <PortalInvite client={client} />}
         </section>
       )}
 
@@ -87,7 +91,7 @@ export default function ClientDetail() {
             {p.recurring_plans.filter((x) => x.active).map((plan) => (
               <li key={plan.id}>
                 <span>
-                  <strong>{serviceName(plan.service_id)}</strong> · {FREQUENCY_LABEL[plan.frequency]} · {money(plan.price)}
+                  <strong>{serviceName(plan.service_id)}</strong> · {FREQUENCY_LABEL[plan.frequency]}{showMoney && ` · ${money(plan.price)}`}
                   <span className="muted small"> · {memberName(plan.crew_user_id)} · from {formatDay(plan.start_date)}</span>
                 </span>
                 {isOwner && (

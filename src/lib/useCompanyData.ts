@@ -15,7 +15,7 @@ export function useCompanyLookups() {
     let live = true
     Promise.all([
       supabase.from('services').select('*').eq('company_id', companyId).eq('active', true).order('name'),
-      supabase.from('memberships').select('user_id, full_name, role').eq('company_id', companyId).order('full_name'),
+      supabase.from('memberships').select('user_id, full_name, role').eq('company_id', companyId).neq('role', 'client').order('full_name'),
     ]).then(([s, m]) => {
       if (!live) return
       setServices((s.data as Service[]) ?? [])

@@ -2,6 +2,7 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import Brand from '../components/Brand'
+import { ROLE_LABEL } from '../lib/roles'
 import { supabase, type Role } from '../lib/supabase'
 
 /** A crew member opens the invite link the owner texted them. */
@@ -9,7 +10,7 @@ export default function AcceptInvite() {
   const { token = '' } = useParams()
   const navigate = useNavigate()
   const { session, refresh, setActiveCompany } = useAuth()
-  const [invite, setInvite] = useState<{ company_name: string; role: Role } | null | undefined>(undefined)
+  const [invite, setInvite] = useState<{ company_name: string; role: Role; client_name: string | null } | null | undefined>(undefined)
   const [mode, setMode] = useState<'signup' | 'signin'>('signup')
   const [form, setForm] = useState({ fullName: '', email: '', password: '' })
   const [error, setError] = useState<string | null>(null)
@@ -17,7 +18,7 @@ export default function AcceptInvite() {
 
   useEffect(() => {
     supabase.rpc('peek_invite', { invite_token: token }).then(({ data }) => {
-      setInvite((data as { company_name: string; role: Role }[] | null)?.[0] ?? null)
+      setInvite((data as { company_name: string; role: Role; client_name: string | null }[] | null)?.[0] ?? null)
     })
   }, [token])
 
@@ -76,7 +77,11 @@ export default function AcceptInvite() {
       <form className="card" onSubmit={onSubmit}>
         <Brand />
         <h1>Join {invite.company_name}</h1>
-        <p className="muted">You've been invited as {invite.role === 'owner' ? 'an owner' : 'a crew member'}.</p>
+        <p className="muted">
+          {invite.role === 'client'
+            ? `See your upcoming visits, photos of finished work, and message ${invite.company_name} directly.`
+            : `You've been invited as ${/^[aeiou]/i.test(ROLE_LABEL[invite.role]) ? 'an' : 'a'} ${ROLE_LABEL[invite.role].toLowerCase()}.`}
+        </p>
         {!session && (
           <div className="tabs">
             <button type="button" className={mode === 'signup' ? 'active' : ''} onClick={() => setMode('signup')}>New account</button>

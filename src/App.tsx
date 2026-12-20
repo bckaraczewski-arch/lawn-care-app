@@ -2,11 +2,13 @@ import type { ReactNode } from 'react'
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Layout from './components/Layout'
 import { AuthProvider, useAuth } from './lib/auth'
-import { supabaseConfigured } from './lib/supabase'
+import { supabaseConfigured, type Role } from './lib/supabase'
 import AcceptInvite from './pages/AcceptInvite'
 import ClientDetail from './pages/ClientDetail'
 import Clients from './pages/Clients'
 import Home from './pages/Home'
+import { PortalMessages, PortalRequest, PortalVisits } from './pages/Portal'
+import Requests from './pages/Requests'
 import Schedule from './pages/Schedule'
 import Settings from './pages/Settings'
 import SignIn from './pages/SignIn'
@@ -30,10 +32,13 @@ function RequireCompany({ children }: { children: ReactNode }) {
   return children
 }
 
-function OwnerOnly({ children }: { children: ReactNode }) {
+function RequireRole({ roles, children }: { roles: Role[]; children: ReactNode }) {
   const { active } = useAuth()
-  return active?.role === 'owner' ? children : <Navigate to="/" replace />
+  return active && roles.includes(active.role) ? children : <Navigate to="/" replace />
 }
+
+const STAFF: Role[] = ['owner', 'secretary', 'receptionist']
+const WORKERS: Role[] = [...STAFF, 'crew']
 
 function SetupNotice() {
   return (
@@ -57,11 +62,15 @@ export default function App() {
           <Route path="/invite/:token" element={<AcceptInvite />} />
           <Route element={<RequireCompany><Layout /></RequireCompany>}>
             <Route index element={<Home />} />
-            <Route path="schedule" element={<OwnerOnly><Schedule /></OwnerOnly>} />
-            <Route path="clients" element={<Clients />} />
-            <Route path="clients/:id" element={<ClientDetail />} />
-            <Route path="team" element={<Team />} />
-            <Route path="settings" element={<OwnerOnly><Settings /></OwnerOnly>} />
+            <Route path="schedule" element={<RequireRole roles={STAFF}><Schedule /></RequireRole>} />
+            <Route path="requests" element={<RequireRole roles={STAFF}><Requests /></RequireRole>} />
+            <Route path="clients" element={<RequireRole roles={WORKERS}><Clients /></RequireRole>} />
+            <Route path="clients/:id" element={<RequireRole roles={WORKERS}><ClientDetail /></RequireRole>} />
+            <Route path="team" element={<RequireRole roles={WORKERS}><Team /></RequireRole>} />
+            <Route path="settings" element={<RequireRole roles={['owner']}><Settings /></RequireRole>} />
+            <Route path="visits" element={<RequireRole roles={['client']}><PortalVisits /></RequireRole>} />
+            <Route path="messages" element={<RequireRole roles={['client']}><PortalMessages /></RequireRole>} />
+            <Route path="request" element={<RequireRole roles={['client']}><PortalRequest /></RequireRole>} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

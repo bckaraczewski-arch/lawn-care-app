@@ -2,7 +2,7 @@ import { formatDay } from './dates'
 import { supabase } from './supabase'
 
 export type MessageKind = 'reminder' | 'on_the_way' | 'completed' | 'custom'
-export type MessageChannel = 'sms' | 'email'
+export type MessageChannel = 'sms' | 'email' | 'portal'
 
 export interface Template {
   company_id: string
@@ -17,6 +17,8 @@ export interface MessageRow {
   id: string
   kind: MessageKind
   channel: MessageChannel
+  direction: 'in' | 'out'
+  read_at: string | null
   to_address: string
   subject: string
   body: string

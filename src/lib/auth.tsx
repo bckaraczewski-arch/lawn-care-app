@@ -49,7 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await createPendingCompany()
     const { data } = await supabase
       .from('memberships')
-      .select('company_id, role, full_name, companies(id, name)')
+      .select('company_id, role, full_name, client_id, companies(id, name)')
       .eq('user_id', s.user.id)
       .order('created_at')
     if (seq === loadSeq.current) setMemberships((data as unknown as Membership[]) ?? [])

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import Icon from '../components/Icon'
 import JobDialog from '../components/JobDialog'
 import { useAuth } from '../lib/auth'
 import { addDays, formatDay, money, today, weekStart } from '../lib/dates'
+import { isManager } from '../lib/roles'
 import { supabase } from '../lib/supabase'
 import { JOB_SELECT, STATUS_LABEL, type JobRow } from '../lib/types'
 import { useCompanyLookups } from '../lib/useCompanyData'
@@ -15,7 +16,9 @@ export default function Schedule() {
   const [start, setStart] = useState(() => weekStart(today()))
   const [crew, setCrew] = useState<string>('all')
   const [jobs, setJobs] = useState<JobRow[]>([])
-  const [dialog, setDialog] = useState<{ job?: JobRow; date?: string } | null>(null)
+  const [params] = useSearchParams()
+  const [dialog, setDialog] = useState<{ job?: JobRow; date?: string } | null>(params.get('new') === '1' ? { date: today() } : null)
+  const showMoney = isManager(active?.role)
   const end = addDays(start, 6)
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(start, i)), [start])
 
@@ -46,7 +49,7 @@ export default function Schedule() {
     <div className="page wide">
       <div className="page-head">
         <div>
-          <p className="eyebrow">{visible.length} {visible.length === 1 ? 'job' : 'jobs'} · {money(weekTotal)} this week</p>
+          <p className="eyebrow">{visible.length} {visible.length === 1 ? 'job' : 'jobs'}{showMoney && ` · ${money(weekTotal)}`} this week</p>
           <h1>Schedule</h1>
         </div>
         <button onClick={() => setDialog({ date: today() })}><Icon name="plus" size={18} strokeWidth={2.25} /> New job</button>

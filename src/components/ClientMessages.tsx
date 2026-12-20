@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../lib/auth'
+import Icon from './Icon'
 import { KIND_LABEL, smsHref, type MessageRow } from '../lib/messages'
 import { supabase } from '../lib/supabase'
 import type { Client } from '../lib/types'
@@ -17,15 +18,30 @@ export default function ClientMessages({ client }: { client: Client }) {
   const { active } = useAuth()
   const [messages, setMessages] = useState<MessageRow[]>([])
   const [draft, setDraft] = useState('')
+  const [reply, setReply] = useState('')
+
+  async function sendPortal() {
+    if (!reply.trim()) return
+    await supabase.from('messages').insert({
+      company_id: active!.company_id, client_id: client.id, kind: 'custom', channel: 'portal', direction: 'out',
+      to_address: 'portal', body: reply.trim(), status: 'sent', sent_at: new Date().toISOString(),
+    })
+    setReply('')
+    void load()
+  }
 
   const load = useCallback(async () => {
     const { data } = await supabase
       .from('messages')
-      .select('id, kind, channel, to_address, subject, body, status, error, created_at')
+      .select('id, kind, channel, direction, to_address, subject, body, status, error, created_at, read_at')
       .eq('client_id', client.id)
       .order('created_at', { ascending: false })
       .limit(50)
-    setMessages((data as MessageRow[]) ?? [])
+    const rows = (data as MessageRow[]) ?? []
+    setMessages(rows)
+    // Opening the client's page counts as reading their portal messages.
+    const unread = rows.filter((m) => m.direction === 'in' && !m.read_at).map((m) => m.id)
+    if (unread.length) await supabase.from('messages').update({ read_at: new Date().toISOString() }).in('id', unread)
   }, [client.id])
 
   useEffect(() => {
@@ -43,7 +59,7 @@ export default function ClientMessages({ client }: { client: Client }) {
   }
 
   return (
-    <section className="card">
+    <section className="card form">
       <h2>Messages</h2>
       {client.phone ? (
         <div className="row">
@@ -55,6 +71,10 @@ export default function ClientMessages({ client }: { client: Client }) {
       ) : (
         <p className="muted small">Add a phone number to text this client.</p>
       )}
+      <form className="row" onSubmit={(e) => { e.preventDefault(); void sendPortal() }}>
+        <input placeholder="Reply in the client portal…" value={reply} onChange={(e) => setReply(e.target.value)} />
+        <button className="secondary" disabled={!reply.trim()}><Icon name="send" size={16} /> Send</button>
+      </form>
       {!client.email && <p className="muted small">Add an email address to send automatic reminders and job-complete emails.</p>}
       {messages.length === 0 ? (
         <p className="muted small">No messages yet.</p>
@@ -63,12 +83,12 @@ export default function ClientMessages({ client }: { client: Client }) {
           {messages.map((m) => (
             <li key={m.id} className="message">
               <span>
-                <strong>{KIND_LABEL[m.kind]}</strong>
-                <span className="muted small"> · {m.channel === 'sms' ? 'Text' : 'Email'} · {new Date(m.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>
+                <strong>{m.direction === 'in' ? `From ${client.name.split(' ')[0]}` : KIND_LABEL[m.kind]}</strong>
+                <span className="muted small"> · {m.channel === 'sms' ? 'Text' : m.channel === 'portal' ? 'Portal' : 'Email'} · {new Date(m.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>
                 <span className="small msg-body">{m.channel === 'email' && m.subject ? `${m.subject}: ` : ''}{m.body}</span>
                 {m.status === 'failed' && m.error && <span className="error small">{m.error}</span>}
               </span>
-              <span className={`badge msg-${m.status}`}>{STATUS_TEXT[m.status]}</span>
+              {m.direction === 'out' && m.channel !== 'portal' && <span className={`badge msg-${m.status}`}>{STATUS_TEXT[m.status]}</span>}
             </li>
           ))}
         </ul>

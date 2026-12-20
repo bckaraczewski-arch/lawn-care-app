@@ -5,28 +5,54 @@ import { useAuth } from '../lib/auth'
 import { db, startSync } from '../lib/offline'
 import { useOnline } from '../lib/useOnline'
 import { APP_NAME } from '../lib/brand'
+import { ROLE_LABEL } from '../lib/roles'
+import type { Role } from '../lib/supabase'
 import Icon, { type IconName } from './Icon'
+
+type NavItem = { to: string; label: string; icon: IconName; end?: boolean }
+const NAV: Record<Role, NavItem[]> = {
+  owner: [
+    { to: '/', label: 'Dashboard', icon: 'home', end: true },
+    { to: '/schedule', label: 'Schedule', icon: 'calendar' },
+    { to: '/clients', label: 'Clients', icon: 'users' },
+    { to: '/requests', label: 'Requests', icon: 'inbox' },
+    { to: '/team', label: 'Team', icon: 'team' },
+  ],
+  secretary: [
+    { to: '/', label: 'Dashboard', icon: 'home', end: true },
+    { to: '/schedule', label: 'Schedule', icon: 'calendar' },
+    { to: '/clients', label: 'Clients', icon: 'users' },
+    { to: '/requests', label: 'Requests', icon: 'inbox' },
+    { to: '/team', label: 'Team', icon: 'team' },
+  ],
+  receptionist: [
+    { to: '/', label: 'Front desk', icon: 'phone', end: true },
+    { to: '/schedule', label: 'Schedule', icon: 'calendar' },
+    { to: '/clients', label: 'Clients', icon: 'users' },
+    { to: '/requests', label: 'Requests', icon: 'inbox' },
+  ],
+  crew: [
+    { to: '/', label: 'Route', icon: 'route', end: true },
+    { to: '/clients', label: 'Clients', icon: 'users' },
+    { to: '/team', label: 'Team', icon: 'team' },
+  ],
+  client: [
+    { to: '/', label: 'Home', icon: 'home', end: true },
+    { to: '/visits', label: 'Visits', icon: 'calendar' },
+    { to: '/messages', label: 'Messages', icon: 'message' },
+    { to: '/request', label: 'Request', icon: 'plus' },
+  ],
+}
 
 export default function Layout() {
   const { active, memberships, setActiveCompany, signOut } = useAuth()
   const online = useOnline()
-  const isOwner = active?.role === 'owner'
   const pending = useLiveQuery(async () => (await db.outbox.count()) + (await db.photos.count()), [], 0)
 
   useEffect(() => startSync(), [])
 
-  const links: { to: string; label: string; icon: IconName; end?: boolean }[] = isOwner
-    ? [
-        { to: '/', label: 'Dashboard', icon: 'home', end: true },
-        { to: '/schedule', label: 'Schedule', icon: 'calendar' },
-        { to: '/clients', label: 'Clients', icon: 'users' },
-        { to: '/team', label: 'Team', icon: 'team' },
-      ]
-    : [
-        { to: '/', label: 'Route', icon: 'route', end: true },
-        { to: '/clients', label: 'Clients', icon: 'users' },
-        { to: '/team', label: 'Team', icon: 'team' },
-      ]
+  const role: Role = active?.role ?? 'crew'
+  const links = NAV[role]
 
   const syncLabel = !online ? 'Offline' : pending > 0 ? `${pending} to sync` : 'Synced'
   const sync = (
@@ -52,6 +78,7 @@ export default function Layout() {
           {APP_NAME}
         </div>
         {companyPicker ?? <div className="company">{active?.companies?.name}</div>}
+        <div className="role-chip">{active?.full_name || 'You'} · {ROLE_LABEL[role]}</div>
         <nav aria-label="Main">
           {links.map((l) => (
             <NavLink key={l.to} to={l.to} end={l.end}>
@@ -59,7 +86,7 @@ export default function Layout() {
               {l.label}
             </NavLink>
           ))}
-          {isOwner && (
+          {role === 'owner' && (
             <NavLink to="/settings">
               <Icon name="settings" size={19} />
               Settings
@@ -78,7 +105,7 @@ export default function Layout() {
         <header className="mobile-top">
           {companyPicker ?? <span className="company">{active?.companies?.name}</span>}
           {sync}
-          {isOwner && (
+          {role === 'owner' && (
             <Link to="/settings" aria-label="Settings"><Icon name="settings" size={20} /></Link>
           )}
           <button className="link" onClick={signOut} aria-label="Sign out"><Icon name="logout" size={20} /></button>

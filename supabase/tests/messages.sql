@@ -14,7 +14,10 @@ set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000c3';
 select accept_invite(:'t', 'Cy') is not null;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000a3';
 insert into jobs(company_id, property_id, service_id, scheduled_date, crew_user_id) values (:'co', :'pr', :'sv', current_date, '00000000-0000-0000-0000-0000000000c3') returning id as job \gset
-insert into jobs(company_id, property_id, service_id, scheduled_date) values (:'co', :'pr', :'sv', current_date + 1) returning id as job2 \gset
+-- Put the company in a time zone where it is currently 4 PM or later, so reminders are due.
+select name as tz from pg_timezone_names where extract(hour from now() at time zone name) between 16 and 22 limit 1 \gset
+update companies set timezone = :'tz' where id = :'co';
+insert into jobs(company_id, property_id, service_id, scheduled_date) values (:'co', :'pr', :'sv', (now() at time zone :'tz')::date + 1) returning id as job2 \gset
 
 set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000c3';
 update jobs set status = 'done' where id = :'job';
@@ -30,8 +33,6 @@ select 'completed emails queued once (expect 1):', count(*) from messages where 
 select 'rendered:', subject, body from messages where kind = 'completed';
 
 reset role;
--- Force the 4 PM window: pretend the company is in a time zone where it's evening.
-update companies set timezone = (select name from pg_timezone_names where extract(hour from now() at time zone name) between 16 and 22 and (now() at time zone name)::date = current_date limit 1) where id = :'co';
 select 'reminders scanned:', queue_tomorrow_reminders() >= 1;
 select 'reminder queued (expect 1):', count(*) from messages where kind = 'reminder' and job_id = :'job2';
 select queue_tomorrow_reminders() is not null as rerun;

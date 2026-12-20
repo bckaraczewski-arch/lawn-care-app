@@ -13,11 +13,12 @@ export const supabase = createClient(
   { auth: { persistSession: true, autoRefreshToken: true } },
 )
 
-export type Role = 'owner' | 'crew'
+export type Role = 'owner' | 'secretary' | 'receptionist' | 'crew' | 'client'
 
 export interface Membership {
   company_id: string
   role: Role
   full_name: string
+  client_id: string | null
   companies: { id: string; name: string } | null
 }

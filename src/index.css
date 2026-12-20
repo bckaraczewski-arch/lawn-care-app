@@ -252,3 +252,13 @@ main { flex: 1; padding-bottom: 84px; }
 .page.crew { padding-top: 0; }
 .page.crew > .route-hero { margin: 0 -1rem; }
 @media (min-width: 900px) { .page.crew { padding-top: 2rem; } .page.crew > .route-hero { margin: 0; } }
+.role-chip { font-size: 0.8rem; color: var(--on-forest); background: #ffffff14; border-radius: 10px; padding: 0.45rem 0.7rem; margin: 0 0 0.9rem; }
+.stats.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 760px) { .stats.four { grid-template-columns: 1fr 1fr; } .stats.four .stat:first-child { grid-column: auto; } }
+/* Client portal */
+.portal-hero { border-radius: var(--radius); }
+.portal-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.chat { display: grid; gap: 0.6rem; max-height: 60dvh; overflow: auto; }
+.bubble { max-width: 80%; display: grid; gap: 3px; background: var(--soft); border-radius: 16px 16px 16px 4px; padding: 0.65rem 0.85rem; justify-self: start; }
+.bubble.mine { background: var(--forest); color: var(--on-forest); border-radius: 16px 16px 4px 16px; justify-self: end; }
+.bubble .time { font-size: 0.72rem; opacity: 0.7; }

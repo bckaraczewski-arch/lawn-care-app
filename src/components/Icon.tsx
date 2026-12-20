@@ -20,6 +20,9 @@ const PATHS = {
   undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3',
   skip: 'M5 5l10 7-10 7zM19 5v14',
   play: 'M7 4l13 8-13 8z',
+  inbox: 'M3 13l3-8h12l3 8v6H3zM3 13h5l1 2h6l1-2h5',
+  send: 'M4 12l16-8-6 16-2-6z',
+  leaf: 'M5 19c0-9 6-14 15-14 0 9-5 15-14 15M5 19l7-7',
 } as const
 
 export type IconName = keyof typeof PATHS

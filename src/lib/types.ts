@@ -74,7 +74,7 @@ export const JOB_SELECT =
 export interface Member {
   user_id: string
   full_name: string
-  role: 'owner' | 'crew'
+  role: import('./supabase').Role
 }
 
 export const FREQUENCY_LABEL: Record<Frequency, string> = {

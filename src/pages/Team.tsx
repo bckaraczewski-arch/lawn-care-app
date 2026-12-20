@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../lib/auth'
+import { ROLE_LABEL, invitableRoles } from '../lib/roles'
 import { supabase, type Role } from '../lib/supabase'
 
 interface Member { user_id: string; full_name: string; role: Role }
@@ -13,12 +14,14 @@ export default function Team() {
   const [role, setRole] = useState<Role>('crew')
   const [copied, setCopied] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const isOwner = active?.role === 'owner'
+  const canInvite = invitableRoles(active?.role)
+  const isOwner = canInvite.length > 0
+  const canRemove = active?.role === 'owner'
   const companyId = active?.company_id
 
   const load = useCallback(async () => {
     if (!companyId) return
-    const m = await supabase.from('memberships').select('user_id, full_name, role').eq('company_id', companyId).order('created_at')
+    const m = await supabase.from('memberships').select('user_id, full_name, role').eq('company_id', companyId).neq('role', 'client').order('created_at')
     setMembers((m.data as Member[]) ?? [])
     if (isOwner) {
       const i = await supabase
@@ -27,6 +30,7 @@ export default function Team() {
         .eq('company_id', companyId)
         .is('accepted_at', null)
         .gt('expires_at', new Date().toISOString())
+        .neq('role', 'client')
         .order('created_at', { ascending: false })
       setInvites((i.data as Invite[]) ?? [])
     }
@@ -87,9 +91,9 @@ export default function Team() {
           {members.map((m) => (
             <li key={m.user_id}>
               <span>
-                {m.full_name || 'Unnamed'} <span className="badge">{m.role}</span>
+                {m.full_name || 'Unnamed'} <span className="badge">{ROLE_LABEL[m.role]}</span>
               </span>
-              {isOwner && m.user_id !== session?.user.id && (
+              {canRemove && m.user_id !== session?.user.id && (
                 <button className="link danger" onClick={() => removeMember(m.user_id)}>Remove</button>
               )}
             </li>
@@ -100,11 +104,11 @@ export default function Team() {
       {isOwner && (
         <section className="card">
           <h2>Invite someone</h2>
+          <p className="muted small">Clients are invited from their page under Clients.</p>
           <form className="row" onSubmit={createInvite}>
             <input placeholder="Name or phone (for your reference)" value={label} onChange={(e) => setLabel(e.target.value)} />
-            <select value={role} onChange={(e) => setRole(e.target.value as Role)}>
-              <option value="crew">Crew</option>
-              <option value="owner">Owner</option>
+            <select value={role} onChange={(e) => setRole(e.target.value as Role)} aria-label="Role">
+              {canInvite.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
             </select>
             <button>Create invite link</button>
           </form>
@@ -114,7 +118,7 @@ export default function Team() {
               {invites.map((inv) => (
                 <li key={inv.id}>
                   <span>
-                    {inv.label || 'Invite'} <span className="badge">{inv.role}</span>
+                    {inv.label || 'Invite'} <span className="badge">{ROLE_LABEL[inv.role]}</span>
                     <span className="muted small"> expires {new Date(inv.expires_at).toLocaleDateString()}</span>
                   </span>
                   <span className="row">

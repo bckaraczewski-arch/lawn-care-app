@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../lib/auth'
+import { isManager } from '../lib/roles'
 import JobPhotos from './JobPhotos'
 import { supabase } from '../lib/supabase'
 import { STATUS_LABEL, type Job, type JobStatus, type Member, type Service } from '../lib/types'
@@ -19,6 +20,7 @@ interface Props {
 export default function JobDialog({ job, defaults, services, members, onClose }: Props) {
   const { active } = useAuth()
   const companyId = active!.company_id
+  const canPrice = isManager(active?.role)
   const [properties, setProperties] = useState<PropertyOption[]>([])
   const [form, setForm] = useState({
     property_id: job?.property_id ?? defaults?.property_id ?? '',
@@ -109,7 +111,7 @@ export default function JobDialog({ job, defaults, services, members, onClose }:
               {members.map((m) => <option key={m.user_id} value={m.user_id}>{m.full_name || 'Unnamed'}</option>)}
             </select>
           </label>
-          <label>Price ($)<input type="number" min="0" step="0.01" inputMode="decimal" value={form.price} onChange={set('price')} /></label>
+          <label>Price ($)<input type="number" min="0" step="0.01" inputMode="decimal" value={form.price} onChange={set('price')} disabled={!canPrice} title={canPrice ? undefined : 'Only owners and secretaries can change prices'} /></label>
           {job && (
             <label>Status
               <select value={form.status} onChange={set('status')}>

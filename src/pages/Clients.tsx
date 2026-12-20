@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Icon from '../components/Icon'
 import { useAuth } from '../lib/auth'
+import { isStaff } from '../lib/roles'
 import { supabase } from '../lib/supabase'
 import type { Client } from '../lib/types'
 
@@ -10,10 +11,11 @@ type ClientRow = Client & { properties: { address: string }[] }
 export default function Clients() {
   const { active } = useAuth()
   const navigate = useNavigate()
-  const isOwner = active?.role === 'owner'
+  const isOwner = isStaff(active?.role)
   const [clients, setClients] = useState<ClientRow[]>([])
   const [query, setQuery] = useState('')
-  const [adding, setAdding] = useState(false)
+  const [params] = useSearchParams()
+  const [adding, setAdding] = useState(params.get('add') === '1')
   const [form, setForm] = useState({ name: '', phone: '', email: '', address: '', city: '', zip: '' })
   const [error, setError] = useState<string | null>(null)
   const companyId = active?.company_id

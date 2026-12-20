@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react'
+import { useAuth } from '../lib/auth'
 import { addDays, today } from '../lib/dates'
+import { isManager } from '../lib/roles'
 import { supabase } from '../lib/supabase'
 import { FREQUENCY_LABEL, type Frequency, type Member, type Plan, type Service } from '../lib/types'
 
@@ -14,6 +16,8 @@ interface Props {
 
 /** Create or edit a recurring service for one property. */
 export default function PlanForm({ companyId, propertyId, services, members, plan, onDone }: Props) {
+  const { active } = useAuth()
+  const canPrice = isManager(active?.role)
   const [form, setForm] = useState({
     service_id: plan?.service_id ?? services[0]?.id ?? '',
     frequency: plan?.frequency ?? ('weekly' as Frequency),
@@ -83,7 +87,7 @@ export default function PlanForm({ companyId, propertyId, services, members, pla
             {members.map((m) => <option key={m.user_id} value={m.user_id}>{m.full_name || 'Unnamed'}</option>)}
           </select>
         </label>
-        <label>Price per visit ($)<input type="number" min="0" step="0.01" inputMode="decimal" value={form.price} onChange={set('price')} /></label>
+        <label>Price per visit ($)<input type="number" min="0" step="0.01" inputMode="decimal" value={form.price} onChange={set('price')} disabled={!canPrice} title={canPrice ? undefined : 'Only owners and secretaries can change prices'} /></label>
       </div>
       <label>Notes for the crew<input value={form.notes} onChange={set('notes')} placeholder="Bag clippings, watch for dog" /></label>
       {plan && <p className="muted small">Saving updates all future visits that haven't been moved or started.</p>}
