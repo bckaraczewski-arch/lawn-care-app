@@ -35,6 +35,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
   const [session, setSession] = useState<Session | null>(null)
   const [memberships, setMemberships] = useState<Membership[]>([])
+  // Whose memberships are loaded. Until it matches the session, "no company" just means "not known yet".
+  const [loadedFor, setLoadedFor] = useState<string | null>(null)
   const [activeId, setActiveId] = useState<string | null>(() => localStorage.getItem(ACTIVE_KEY))
 
   // Several loads can overlap (sign-in event, then a refresh after creating a company).
@@ -52,7 +54,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .select('company_id, role, full_name, client_id, companies(id, name)')
       .eq('user_id', s.user.id)
       .order('created_at')
-    if (seq === loadSeq.current) setMemberships((data as unknown as Membership[]) ?? [])
+    if (seq !== loadSeq.current) return
+    setMemberships((data as unknown as Membership[]) ?? [])
+    setLoadedFor(s.user.id)
   }, [])
 
   useEffect(() => {
@@ -71,7 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const active = memberships.find((m) => m.company_id === activeId) ?? memberships[0] ?? null
 
   const value: AuthState = {
-    loading,
+    loading: loading || (session !== null && loadedFor !== session.user.id),
     session,
     memberships,
     active,
