@@ -10,8 +10,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <title>Lawn Care App</title>
-    <!-- Opening animation: charcoal cover at once, then public/intro.js mows it away. Plays once per opening:
-         the note in sessionStorage lasts until the app is closed. Add ?intro to the address to force it. -->
+    <!-- Opening animation: inline so it is on screen before the app has loaded. See src/lib/splash.ts.
+         Plays once per opening: the note in sessionStorage lasts until the app is closed. ?intro forces it. -->
     <script>
       try {
         if (sessionStorage.getItem('introPlayed') && !/[?&]intro\b/.test(location.search)) document.documentElement.className = 'no-intro'
@@ -19,15 +19,68 @@
     </script>
     <style>
       html { background: #000; }
-      #splash { position: fixed; inset: 0; z-index: 100; background: #1c1c1f; touch-action: none; }
-      #splash canvas { display: block; width: 100%; height: 100%; }
       .no-intro #splash { display: none; }
+      #splash { position: fixed; inset: 0; z-index: 100; display: flex; overflow: hidden; --w: calc(100vw / 8); --drive: cubic-bezier(.4, .15, .5, .95); }
+      /* Each strip covers the app in black, then gets mown to a slightly lighter stripe, up one and down the next. */
+      #splash i { flex: 1; position: relative; overflow: hidden; background: #000; margin-right: -1px; }
+      #splash i:nth-child(even) { rotate: 180deg; }
+      /* The stripe hangs off both ends of the screen by enough to hide the mower parked there. */
+      #splash b { position: absolute; inset: calc(var(--w) * -.76) 0 calc(var(--w) * -.8); background: #1b1b1d; border: solid #ff4d00; border-width: 4px 0;
+        animation: mow .8s calc(var(--n) * .06s) var(--drive) both; }
+      #splash i:nth-child(even) b { background: #0e0e0f; }
+      /* One mower leads the stripe in, the other cuts it away again. The orange line follows right behind each. */
+      #splash b svg { position: absolute; left: 7%; width: 86%; aspect-ratio: 60 / 96; }
+      #splash b svg:first-child { top: calc(var(--w) * -.72); }
+      #splash b svg:last-child { bottom: calc(var(--w) * -.656); }
+      #splash i:nth-child(1) { --n: 0 } #splash i:nth-child(2) { --n: 1 } #splash i:nth-child(3) { --n: 2 } #splash i:nth-child(4) { --n: 3 }
+      #splash i:nth-child(5) { --n: 4 } #splash i:nth-child(6) { --n: 5 } #splash i:nth-child(7) { --n: 6 } #splash i:nth-child(8) { --n: 7 }
+      @media (max-width: 699px) { #splash { --w: calc(100vw / 6); } #splash i:nth-child(n + 7) { display: none; } }
+      #splash .logo { position: absolute; inset: 0; margin: auto; width: 104px; height: 104px; border-radius: 50%; background: #ff4d00;
+        animation: seed .6s .1s cubic-bezier(.3, 1.4, .5, 1) both; }
+      #splash .logo path { stroke-dasharray: 1; animation: grow .6s calc(.45s + var(--n) * .1s) cubic-bezier(.3, .7, .3, 1) both; }
+      @keyframes mow { from { transform: translateY(100%); } }
+      @keyframes seed { from { transform: scale(0); } }
+      @keyframes grow { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } to { stroke-dashoffset: 0; } }
+      /* Leaving: the second mower drives each strip off the way it was going and uncovers the first screen. */
+      #splash.leaving { pointer-events: none; }
+      #splash.leaving i { overflow: visible; background: none; transform: translateY(calc(-100% - var(--w) * 1.6)); transition: transform .9s calc(var(--n) * .05s) var(--drive); }
+      #splash.leaving .logo { scale: 0; transition: scale .3s cubic-bezier(.6, -.3, .7, 0); }
+      @media (prefers-reduced-motion: reduce) {
+        #splash * { animation: none !important; transition: none !important; }
+        #splash.leaving { opacity: 0; transition: opacity .2s; }
+        #splash.leaving i { overflow: hidden; transform: none; } #splash.leaving .logo { scale: 1; }
+      }
     </style>
   </head>
   <body>
     <div id="root"></div>
-    <div id="splash" aria-hidden="true"><canvas></canvas></div>
-    <script src="/intro.js"></script>
+    <div id="splash" aria-hidden="true">
+      <i><b><svg><use href="#mower" /></svg><svg><use href="#mower" /></svg></b></i>
+      <i><b><svg><use href="#mower" /></svg><svg><use href="#mower" /></svg></b></i>
+      <i><b><svg><use href="#mower" /></svg><svg><use href="#mower" /></svg></b></i>
+      <i><b><svg><use href="#mower" /></svg><svg><use href="#mower" /></svg></b></i>
+      <i><b><svg><use href="#mower" /></svg><svg><use href="#mower" /></svg></b></i>
+      <i><b><svg><use href="#mower" /></svg><svg><use href="#mower" /></svg></b></i>
+      <i><b><svg><use href="#mower" /></svg><svg><use href="#mower" /></svg></b></i>
+      <i><b><svg><use href="#mower" /></svg><svg><use href="#mower" /></svg></b></i>
+      <!-- A push mower from above, facing up -->
+      <svg width="0" height="0" style="position: absolute"><symbol id="mower" viewBox="0 0 60 96">
+        <path d="M17 44 20 90M43 44 40 90" stroke="#c9c9cf" stroke-width="2.6" fill="none" />
+        <path d="M19 66H41" stroke="#8b8b93" stroke-width="2" />
+        <path d="M17 91H43" stroke="#fff" stroke-width="5" stroke-linecap="round" />
+        <path d="M6 12v9M54 12v9M5.5 36v11M54.5 36v11" stroke="#55555d" stroke-width="7" stroke-linecap="round" />
+        <path d="M10 17C10 6 18 2 30 2S50 6 50 17V43Q50 50 43 50H17Q10 50 10 43Z" fill="#ff4d00" />
+        <path d="M14 18C14 9 20 6 30 6S46 9 46 18" stroke="#ff8a55" stroke-width="1.8" stroke-linecap="round" fill="none" />
+        <rect x="18" y="14" width="24" height="29" rx="8" fill="#17171a" />
+        <circle cx="30" cy="25" r="8" fill="#fff" /><circle cx="30" cy="25" r="3" fill="#17171a" />
+        <path d="M24 38H36" stroke="#ff4d00" stroke-width="2.4" stroke-linecap="round" />
+      </symbol></svg>
+      <svg class="logo" viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round">
+        <path style="--n: 0" pathLength="1" d="M27 46c0-9-3-15-9-19" />
+        <path style="--n: 1" pathLength="1" d="M32 46c0-12 1-20 4-29" />
+        <path style="--n: 2" pathLength="1" d="M38 46c0-7 3-12 9-15" />
+      </svg>
+    </div>
     <noscript><style>#splash { display: none; }</style></noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>

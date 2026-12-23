@@ -356,6 +356,10 @@ main { flex: 1; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 @keyframes pop { from { opacity: 0; transform: translateY(16px) scale(.98); } }
 @keyframes view-next { from { opacity: 0; transform: translateX(22px); } }
 @keyframes view-prev { from { opacity: 0; transform: translateX(-22px); } }
+@keyframes rise { from { opacity: 0; transform: translateY(36px); } }
+@keyframes drop { from { opacity: 0; transform: translateY(-20px); } }
+@keyframes bar-up { from { transform: translateY(110%); } }
+@keyframes fab-in { from { transform: scale(0) rotate(-90deg); } }
 @keyframes draw { from { clip-path: inset(-12px 100% -12px 0); } to { clip-path: inset(-12px -12px -12px 0); } }
 
 /* Moving between tabs slides the way the tab bar reads. Fill is backwards only, so nothing stays transformed. */
@@ -363,15 +367,16 @@ main { flex: 1; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 .view.prev { animation: view-prev .26s var(--ease) backwards; }
 .trend svg { animation: draw .9s .1s cubic-bezier(.5, 0, .2, 1) backwards; }
 
-/* Hold the chart lines until the opening mower has started to uncover them. */
-html.opening .trend svg { animation-play-state: paused; }
-/* The orange button pops in as the orange mower drives off. */
-.tabbar a.fab { transition: transform .15s var(--ease), background .15s, scale .5s .95s cubic-bezier(.3, 1.6, .5, 1); }
-html.opening .tabbar a.fab { scale: 0; }
-/* With the quick opening, the screen settles forward into place as the cover parts. */
-html[data-intro='line'] .view { transition: scale .8s var(--ease); transform-origin: 50% 40vh; }
-html[data-intro='line'].opening .view { scale: .94; }
-html[data-intro='line'] .tabbar a.fab { transition-delay: 0s, 0s, .55s; }
+/* While the opening lawn is still covering the screen, hold; then bring the first screen in once,
+   early enough that the mowers uncover the app and not an empty page. */
+html.opening .page > *, html.opening .mobile-top, html.opening .tabbar, html.opening .fab, html.opening .trend svg { animation-play-state: paused !important; }
+html.opening .mobile-top, html.entering .mobile-top { animation: drop .5s .05s var(--ease) backwards; }
+html.opening .tabbar, html.entering .tabbar { animation: bar-up .5s .1s var(--ease) backwards; }
+html.opening .fab, html.entering .fab { animation: fab-in .6s .6s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+html.opening .page > *, html.entering .page > * { animation: rise .55s calc(var(--i, 5) * .05s) var(--ease) backwards; }
+html.opening .trend svg, html.entering .trend svg { animation-delay: .6s; }
+.page > :nth-child(1) { --i: 0; } .page > :nth-child(2) { --i: 1; } .page > :nth-child(3) { --i: 2; }
+.page > :nth-child(4) { --i: 3; } .page > :nth-child(5) { --i: 4; }
 
 @media (prefers-reduced-motion: reduce) { #root *, .overlay, .overlay * { animation: none !important; transition: none !important; } }
 .person { display: flex; align-items: center; gap: 0.8rem; }

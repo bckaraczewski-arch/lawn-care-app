@@ -1,6 +1,6 @@
 import { APP_NAME } from '../lib/brand'
 
-/** Three blades of grass, the same mark as the app icon. */
+/** Three blades of grass, the same mark as the app icon and the opening animation. */
 export function BrandMark({ size = 32 }: { size?: number }) {
   return (
     <span className="brand-mark" style={{ width: size, height: size }}>
