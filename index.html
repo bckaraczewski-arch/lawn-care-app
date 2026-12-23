@@ -26,7 +26,7 @@
       #splash i:nth-child(even) { rotate: 180deg; }
       /* The stripe hangs off both ends of the screen by enough to hide the mower parked there. */
       #splash b { position: absolute; inset: calc(var(--w) * -.76) 0 calc(var(--w) * -.8); background: #1b1b1d; border: solid #ff4d00; border-width: 4px 0;
-        animation: mow .8s calc(var(--n) * .06s) var(--drive) both; }
+        animation: mow 1.2s calc(var(--n) * .07s) var(--drive) both; }
       #splash i:nth-child(even) b { background: #0e0e0f; }
       /* One mower leads the stripe in, the other cuts it away again. The orange line follows right behind each. */
       #splash b svg { position: absolute; left: 7%; width: 86%; aspect-ratio: 60 / 96; }
@@ -36,14 +36,14 @@
       #splash i:nth-child(5) { --n: 4 } #splash i:nth-child(6) { --n: 5 } #splash i:nth-child(7) { --n: 6 } #splash i:nth-child(8) { --n: 7 }
       @media (max-width: 699px) { #splash { --w: calc(100vw / 6); } #splash i:nth-child(n + 7) { display: none; } }
       #splash .logo { position: absolute; inset: 0; margin: auto; width: 104px; height: 104px; border-radius: 50%; background: #ff4d00;
-        animation: seed .6s .1s cubic-bezier(.3, 1.4, .5, 1) both; }
-      #splash .logo path { stroke-dasharray: 1; animation: grow .6s calc(.45s + var(--n) * .1s) cubic-bezier(.3, .7, .3, 1) both; }
+        animation: seed .6s .3s cubic-bezier(.3, 1.4, .5, 1) both; }
+      #splash .logo path { stroke-dasharray: 1; animation: grow .6s calc(.7s + var(--n) * .1s) cubic-bezier(.3, .7, .3, 1) both; }
       @keyframes mow { from { transform: translateY(100%); } }
       @keyframes seed { from { transform: scale(0); } }
       @keyframes grow { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } to { stroke-dashoffset: 0; } }
       /* Leaving: the second mower drives each strip off the way it was going and uncovers the first screen. */
       #splash.leaving { pointer-events: none; }
-      #splash.leaving i { overflow: visible; background: none; transform: translateY(calc(-100% - var(--w) * 1.6)); transition: transform .9s calc(var(--n) * .05s) var(--drive); }
+      #splash.leaving i { overflow: visible; background: none; transform: translateY(calc(-100% - var(--w) * 1.6)); transition: transform 1.35s calc(var(--n) * .06s) var(--drive); }
       #splash.leaving .logo { scale: 0; transition: scale .3s cubic-bezier(.6, -.3, .7, 0); }
       @media (prefers-reduced-motion: reduce) {
         #splash * { animation: none !important; transition: none !important; }

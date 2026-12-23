@@ -370,11 +370,11 @@ main { flex: 1; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 /* While the opening lawn is still covering the screen, hold; then bring the first screen in once,
    early enough that the mowers uncover the app and not an empty page. */
 html.opening .page > *, html.opening .mobile-top, html.opening .tabbar, html.opening .fab, html.opening .trend svg { animation-play-state: paused !important; }
-html.opening .mobile-top, html.entering .mobile-top { animation: drop .5s .05s var(--ease) backwards; }
+html.opening .mobile-top, html.entering .mobile-top { animation: drop .5s .1s var(--ease) backwards; }
 html.opening .tabbar, html.entering .tabbar { animation: bar-up .5s .1s var(--ease) backwards; }
-html.opening .fab, html.entering .fab { animation: fab-in .6s .6s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+html.opening .fab, html.entering .fab { animation: fab-in .6s 1s cubic-bezier(.3, 1.5, .5, 1) backwards; }
 html.opening .page > *, html.entering .page > * { animation: rise .55s calc(var(--i, 5) * .05s) var(--ease) backwards; }
-html.opening .trend svg, html.entering .trend svg { animation-delay: .6s; }
+html.opening .trend svg, html.entering .trend svg { animation-delay: .9s; }
 .page > :nth-child(1) { --i: 0; } .page > :nth-child(2) { --i: 1; } .page > :nth-child(3) { --i: 2; }
 .page > :nth-child(4) { --i: 3; } .page > :nth-child(5) { --i: 4; }
 

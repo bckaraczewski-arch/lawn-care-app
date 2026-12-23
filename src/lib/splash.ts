@@ -2,8 +2,8 @@
 // loads: mowers stripe a lawn across the screen while the app signs in. `revealApp` is called when
 // the first real screen is ready, and a second pass of mowers cuts the stripes away to uncover it.
 
-const INTRO_MS = 1250 // Let the mowing finish before leaving, even when the app loads instantly.
-const LEAVE_MS = 1300
+const INTRO_MS = 1700 // Let the mowing finish before leaving, even when the app loads instantly.
+const LEAVE_MS = 1800
 const GIVE_UP_MS = 12000 // Never hide a stuck loading screen behind the animation.
 
 const root = document.documentElement
@@ -30,9 +30,9 @@ export function revealApp() {
     skip = () => {}
     el.classList.add('leaving')
     root.classList.replace('opening', 'entering')
-    setTimeout(markRevealed, calm ? 0 : 550) // By now the first stripes have cleared most of the screen.
+    setTimeout(markRevealed, calm ? 0 : 850) // By now the first stripes have cleared most of the screen.
     setTimeout(() => el.remove(), calm ? 250 : LEAVE_MS)
-    setTimeout(() => root.classList.remove('entering'), 2000)
+    setTimeout(() => root.classList.remove('entering'), 2500)
   }
   const wait = setTimeout(leave, calm ? 0 : Math.max(0, INTRO_MS - performance.now()))
   skip = leave
