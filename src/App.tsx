@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Layout from './components/Layout'
 import { AuthProvider, useAuth } from './lib/auth'
+import { DEMO_MODE, savedDemoRole, signInAsDemo } from './lib/demo'
 import { supabaseConfigured, type Role } from './lib/supabase'
 import AcceptInvite from './pages/AcceptInvite'
 import ClientDetail from './pages/ClientDetail'
@@ -15,10 +16,31 @@ import SignIn from './pages/SignIn'
 import SignUp from './pages/SignUp'
 import Team from './pages/Team'
 
+/** Demo mode: signs in as the last demo role used instead of showing the login screen. */
+function DemoSignIn() {
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    void signInAsDemo(savedDemoRole()).then((e) => e && setError(e.message))
+  }, [])
+  return (
+    <div className="auth-page">
+      {error ? (
+        <div className="card">
+          <h1>Demo unavailable</h1>
+          <p>Couldn't open the demo company: {error}. Run <code>scripts/seed-demo.mjs</code> to create it.</p>
+        </div>
+      ) : (
+        <p>Opening the demo…</p>
+      )}
+    </div>
+  )
+}
+
 function RequireCompany({ children }: { children: ReactNode }) {
   const { loading, session, active } = useAuth()
   const location = useLocation()
   if (loading) return <div className="auth-page"><p>Loading…</p></div>
+  if (!session && DEMO_MODE) return <DemoSignIn />
   if (!session) return <Navigate to="/signin" replace state={{ next: location.pathname }} />
   if (!active)
     return (
@@ -57,7 +79,7 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
         <Routes>
-          <Route path="/signin" element={<SignIn />} />
+          <Route path="/signin" element={DEMO_MODE ? <Navigate to="/" replace /> : <SignIn />} />
           <Route path="/signup" element={<SignUp />} />
           <Route path="/invite/:token" element={<AcceptInvite />} />
           <Route element={<RequireCompany><Layout /></RequireCompany>}>

@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect } from 'react'
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
+import { DEMO_ACCOUNTS, DEMO_MODE, signInAsDemo } from '../lib/demo'
 import { db, startSync } from '../lib/offline'
 import { useOnline } from '../lib/useOnline'
 import { APP_NAME } from '../lib/brand'
@@ -49,6 +50,7 @@ export default function Layout() {
   const online = useOnline()
   const pending = useLiveQuery(async () => (await db.outbox.count()) + (await db.photos.count()), [], 0)
 
+  const navigate = useNavigate()
   useEffect(() => startSync(), [])
 
   const role: Role = active?.role ?? 'crew'
@@ -69,6 +71,25 @@ export default function Layout() {
         ))}
       </select>
     ) : null
+
+  // Demo mode: no login, so "sign out" becomes "view the app as another role".
+  const rolePicker = DEMO_MODE ? (
+    <label className="demo-role">
+      <span>Demo · view as</span>
+      <select
+        value={role}
+        aria-label="View the app as"
+        onChange={async (e) => {
+          navigate('/', { replace: true })
+          await signInAsDemo(e.target.value as Role)
+        }}
+      >
+        {DEMO_ACCOUNTS.map((a) => (
+          <option key={a.role} value={a.role}>{ROLE_LABEL[a.role]}</option>
+        ))}
+      </select>
+    </label>
+  ) : null
 
   return (
     <div className="app">
@@ -95,9 +116,11 @@ export default function Layout() {
         </nav>
         <div className="foot">
           {sync}
-          <button className="link" onClick={signOut}>
-            <Icon name="logout" size={18} /> Sign out
-          </button>
+          {rolePicker ?? (
+            <button className="link" onClick={signOut}>
+              <Icon name="logout" size={18} /> Sign out
+            </button>
+          )}
         </div>
       </aside>
 
@@ -108,7 +131,7 @@ export default function Layout() {
           {role === 'owner' && (
             <Link to="/settings" aria-label="Settings"><Icon name="settings" size={20} /></Link>
           )}
-          <button className="link" onClick={signOut} aria-label="Sign out"><Icon name="logout" size={20} /></button>
+          {rolePicker ?? <button className="link" onClick={signOut} aria-label="Sign out"><Icon name="logout" size={20} /></button>}
         </header>
         <main>
           <Outlet />

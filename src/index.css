@@ -262,3 +262,10 @@ main { flex: 1; padding-bottom: 84px; }
 .bubble { max-width: 80%; display: grid; gap: 3px; background: var(--soft); border-radius: 16px 16px 16px 4px; padding: 0.65rem 0.85rem; justify-self: start; }
 .bubble.mine { background: var(--forest); color: var(--on-forest); border-radius: 16px 16px 4px 16px; justify-self: end; }
 .bubble .time { font-size: 0.72rem; opacity: 0.7; }
+
+/* Demo mode role switcher (shown instead of Sign out while login is skipped) */
+.demo-role { display: grid; gap: 0.3rem; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--lime); }
+.demo-role select { margin: 0; text-transform: none; letter-spacing: 0; font-size: 0.9rem; }
+.mobile-top .demo-role { display: flex; align-items: center; flex: 0 0 auto; }
+.mobile-top .demo-role span { display: none; }
+.mobile-top .demo-role select { flex: 0 0 auto; width: auto; }

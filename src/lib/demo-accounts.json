@@ -1,0 +1,11 @@
+{
+  "company": "Demo Lawn Co",
+  "password": "demo-only-Lawn-2026!",
+  "accounts": [
+    { "role": "owner", "name": "Olivia Owner", "email": "demo-owner@example.com" },
+    { "role": "secretary", "name": "Sam Secretary", "email": "demo-secretary@example.com" },
+    { "role": "receptionist", "name": "Rae Reception", "email": "demo-receptionist@example.com" },
+    { "role": "crew", "name": "Carlos Crew", "email": "demo-crew@example.com" },
+    { "role": "client", "name": "Pat Green", "email": "demo-client@example.com" }
+  ]
+}
