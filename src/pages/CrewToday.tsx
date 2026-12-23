@@ -44,25 +44,28 @@ export default function CrewToday() {
   const tomorrow = day !== today()
 
   const currentId = sorted.find((j) => j.status === 'scheduled' || j.status === 'in_progress')?.id ?? null
-  const doneCount = sorted.length - remaining
 
   return (
     <div className="page crew">
-      <section className="route-hero">
-        <div className="row spread">
-          <span className="small" style={{ color: 'var(--on-forest-muted)' }}>{formatDay(day, { weekday: 'long', month: 'short', day: 'numeric' })}</span>
+      <section className="hero">
+        <div className="row spread nowrap">
+          <div>
+            <h1>{tomorrow ? 'Tomorrow' : 'Today’s route'}</h1>
+            <span className="label">{formatDay(day, { weekday: 'long', month: 'short', day: 'numeric' })}</span>
+          </div>
           <button className="secondary" onClick={() => setDay(tomorrow ? today() : formatTomorrow())}>
             {tomorrow ? 'Back to today' : 'Tomorrow'} <Icon name={tomorrow ? 'chevronLeft' : 'chevronRight'} size={16} />
           </button>
         </div>
-        <h1>{tomorrow ? 'Tomorrow' : 'Today’s route'}</h1>
-        {jobs === undefined ? <span className="count">Loading…</span> : sorted.length ? (
+        {jobs === undefined ? <span className="label">Loading…</span> : sorted.length ? (
           <>
-            <div className="count"><b>{remaining}</b> of {sorted.length} stops left</div>
-            <div className="progress"><div style={{ width: `${(doneCount / sorted.length) * 100}%` }} /></div>
+            <span className="figure">{remaining ? remaining : 'All done'} {remaining > 0 && <small>of {sorted.length} {sorted.length === 1 ? 'stop' : 'stops'} left</small>}</span>
+            <div className="segments" aria-hidden>
+              {sorted.map((j) => <i key={j.id} className={j.status === 'done' || j.status === 'skipped' ? j.status : !tomorrow && j.id === currentId ? 'now' : ''} />)}
+            </div>
           </>
         ) : (
-          <div className="count">No jobs assigned to you {tomorrow ? 'tomorrow' : 'today'}.</div>
+          <div className="label">No jobs assigned to you {tomorrow ? 'tomorrow' : 'today'}.</div>
         )}
       </section>
       {!online && <p className="notice">You’re offline. Keep working. Changes and photos will send when you have signal.</p>}
@@ -161,9 +164,9 @@ function Stop({ job, index, current, open, onToggle, readOnly, templates, compan
         <span className="num">{job.status === 'done' ? <Icon name="check" size={18} strokeWidth={2.5} /> : index + 1}</span>
         <span>
           <strong>{p?.clients?.name}</strong>
-          <span className="small muted">{job.services?.name} · {addr}</span>
+          <span className="small muted">{job.services?.name}, {addr}</span>
         </span>
-        {current ? <span className="badge">Now</span> : job.status !== 'scheduled' && <span className={`badge status-${job.status}`}>{STATUS_LABEL[job.status]}</span>}
+        {current ? <span className="badge now">Now</span> : job.status !== 'scheduled' && <span className={`badge status-${job.status}`}>{STATUS_LABEL[job.status]}</span>}
       </button>
       {open && (
         <div className="form">
@@ -200,7 +203,7 @@ function Stop({ job, index, current, open, onToggle, readOnly, templates, compan
                 <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => notes !== job.crew_notes && void updateJobOffline(job.id, { crew_notes: notes })} />
               </label>
               {(job.status === 'scheduled' || job.status === 'in_progress') && (
-                <button className="big" onClick={() => setStatus('done')}><Icon name="check" size={20} strokeWidth={2.5} /> Mark done</button>
+                <button className="big accent" onClick={() => setStatus('done')}><Icon name="check" size={20} strokeWidth={2.5} /> Mark done</button>
               )}
               <div className="row">
                 {job.status === 'scheduled' && <button className="secondary" onClick={() => setStatus('in_progress')}><Icon name="play" size={16} /> Start</button>}

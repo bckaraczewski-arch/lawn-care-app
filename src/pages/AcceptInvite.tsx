@@ -2,6 +2,7 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import Brand from '../components/Brand'
+import Ready from '../components/Ready'
 import { ROLE_LABEL } from '../lib/roles'
 import { supabase, type Role } from '../lib/supabase'
 
@@ -65,6 +66,7 @@ export default function AcceptInvite() {
   if (invite === null)
     return (
       <div className="auth-page">
+        <Ready />
         <div className="card">
           <h1>Invite not valid</h1>
           <p>This invite link has expired or was already used. Ask the business owner for a new one.</p>
@@ -74,6 +76,7 @@ export default function AcceptInvite() {
 
   return (
     <div className="auth-page">
+      <Ready />
       <form className="card" onSubmit={onSubmit}>
         <Brand />
         <h1>Join {invite.company_name}</h1>
@@ -107,7 +110,7 @@ export default function AcceptInvite() {
           </>
         )}
         {error && <p className="error">{error}</p>}
-        <button disabled={busy}>{busy ? 'Joining…' : `Join ${invite.company_name}`}</button>
+        <button className="big accent" disabled={busy}>{busy ? 'Joining…' : `Join ${invite.company_name}`}</button>
       </form>
     </div>
   )

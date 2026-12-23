@@ -56,25 +56,29 @@ export function PortalHome() {
 
   return (
     <div className="page">
-      <section className="route-hero portal-hero">
-        <span className="small" style={{ color: 'var(--on-forest-muted)' }}>{companyName}</span>
-        <h1>Hi{firstName ? `, ${firstName}` : ''}</h1>
-        {jobs === null ? <span className="count">Loading…</span> : next ? (
-          <div className="count">Next visit <b style={{ fontSize: '1.5rem' }}>{formatDay(next.scheduled_date, { weekday: 'long', month: 'short', day: 'numeric' })}</b></div>
-        ) : <div className="count">No visits scheduled right now.</div>}
-        {next && <span className="small" style={{ color: 'var(--on-forest-muted)' }}>{next.services?.name} · {next.properties?.address}</span>}
-      </section>
-
-      <div className="actions portal-actions">
-        <Link className="action" to="/request"><Icon name="plus" size={22} />Request service</Link>
-        <Link className="action" to="/request?kind=reschedule"><Icon name="calendar" size={22} />Reschedule</Link>
-        <Link className="action" to="/messages"><Icon name="message" size={22} />Message us</Link>
+      <div className="page-head desk-only">
+        <div><p className="eyebrow">{companyName}</p><h1>Hi{firstName ? `, ${firstName}` : ''}</h1></div>
       </div>
+      <section className="hero">
+        {jobs === null ? <span className="label">Loading…</span> : next ? (
+          <div>
+            <span className="label">{next.status === 'in_progress' ? 'The crew is at your place now' : 'Your next visit'}</span>
+            <span className="figure words">{next.scheduled_date === today() ? 'Today' : formatDay(next.scheduled_date, { weekday: 'long', month: 'short', day: 'numeric' })}</span>
+            <span className="label" style={{ marginTop: '0.4rem' }}>{next.services?.name} at {next.properties?.address}</span>
+          </div>
+        ) : <span className="figure words">No visits booked</span>}
+        <div className="hero-actions">
+          {next
+            ? <Link className="pill" to={`/request?kind=reschedule&job=${next.id}`}><span className="disc"><Icon name="calendar" size={14} strokeWidth={2.25} /></span> Reschedule</Link>
+            : <Link className="pill" to="/request"><span className="disc"><Icon name="plus" size={16} strokeWidth={2.5} /></span> Request</Link>}
+          <Link className="pill" to="/messages"><span className="disc"><Icon name="message" size={14} strokeWidth={2.25} /></span> Message us</Link>
+        </div>
+      </section>
 
       {last && (
         <section className="card form">
           <div className="row spread"><h2>Last visit</h2><span className="badge status-done">Done</span></div>
-          <p className="muted small">{last.services?.name} · {formatDay(last.scheduled_date, { weekday: 'long', month: 'short', day: 'numeric' })} · {last.properties?.address}</p>
+          <p className="muted small">{last.services?.name} on {formatDay(last.scheduled_date, { weekday: 'long', month: 'short', day: 'numeric' })}, {last.properties?.address}</p>
           <JobPhotos jobId={last.id} />
         </section>
       )}
@@ -84,7 +88,7 @@ export function PortalHome() {
           <div className="row spread"><h2>Coming up</h2><Link to="/visits" className="small">All visits</Link></div>
           <ul className="list">
             {upcoming.slice(1, 5).map((j) => (
-              <li key={j.id}><span>{formatDay(j.scheduled_date)} · <strong>{j.services?.name}</strong></span><span className="muted small">{j.properties?.address}</span></li>
+              <li key={j.id}><span><strong>{formatDay(j.scheduled_date)}</strong> {j.services?.name}</span><span className="muted small">{j.properties?.address}</span></li>
             ))}
           </ul>
         </section>
@@ -123,7 +127,7 @@ export function PortalVisits() {
         {past.length === 0 ? <p className="muted small" style={{ marginTop: '0.5rem' }}>No completed visits yet.</p> : (
           <ul className="list">
             {past.map((j) => (
-              <li key={j.id} style={{ display: 'grid' }}>
+              <li key={j.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)' }}>
                 <button className="link" style={{ justifyContent: 'space-between', width: '100%', color: 'var(--text)' }} onClick={() => setOpen(open === j.id ? null : j.id)} aria-expanded={open === j.id}>
                   <span>{formatDay(j.scheduled_date)} · <strong>{j.services?.name}</strong></span>
                   <span className="badge status-done">{STATUS_LABEL[j.status]}</span>
@@ -274,7 +278,7 @@ export function PortalRequest() {
         {kind !== 'skip' && <label>Preferred date (optional)<input type="date" min={today()} value={form.preferred_date} onChange={set('preferred_date')} /></label>}
         <label>Details<textarea rows={3} value={form.details} onChange={set('details')} placeholder="Anything we should know" required={kind === 'other'} /></label>
         {error && <p className="error">{error}</p>}
-        <button className="big"><Icon name="send" size={18} /> Send request</button>
+        <button className="big accent"><Icon name="send" size={18} /> Send request</button>
       </form>
 
       {mine.length > 0 && (

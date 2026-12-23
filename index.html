@@ -1,19 +1,56 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="opening">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0F3D2E" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@200;300;500;600&display=swap" rel="stylesheet" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="color-scheme" content="dark" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <title>Lawn Care App</title>
+    <!-- Opening animation: inline so it is on screen before the app has loaded. See src/lib/splash.ts. -->
+    <style>
+      html { background: #000; }
+      #splash { position: fixed; inset: 0; z-index: 100; display: flex; overflow: hidden; --mow: cubic-bezier(.6, 0, .25, 1); }
+      /* Each strip covers the app in black, then gets mown to a slightly lighter stripe, up one and down the next. */
+      #splash i { flex: 1; position: relative; overflow: hidden; background: #000; margin-right: -1px; --d: 1; }
+      #splash i:nth-child(even) { --d: -1; }
+      #splash i::before { content: ''; position: absolute; inset: -4px 0; background: #1b1b1d; border: solid #ff4d00; border-width: 4px 0;
+        animation: mow .55s calc(var(--n) * .11s) var(--mow) both; }
+      #splash i:nth-child(even)::before { background: #0e0e0f; }
+      #splash i:nth-child(1) { --n: 0 } #splash i:nth-child(2) { --n: 1 } #splash i:nth-child(3) { --n: 2 } #splash i:nth-child(4) { --n: 3 }
+      #splash i:nth-child(5) { --n: 4 } #splash i:nth-child(6) { --n: 5 } #splash i:nth-child(7) { --n: 6 } #splash i:nth-child(8) { --n: 7 }
+      @media (max-width: 699px) { #splash i:nth-child(n + 7) { display: none; } }
+      #splash .logo { position: absolute; inset: 0; margin: auto; width: 104px; height: 104px; border-radius: 50%; background: #ff4d00;
+        animation: seed .6s .1s cubic-bezier(.3, 1.4, .5, 1) both; }
+      #splash path { stroke-dasharray: 1; animation: grow .6s calc(.45s + var(--n) * .1s) cubic-bezier(.3, .7, .3, 1) both; }
+      @keyframes mow { from { transform: translateY(calc(var(--d) * 100%)); } }
+      @keyframes seed { from { transform: scale(0); } }
+      @keyframes grow { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } to { stroke-dashoffset: 0; } }
+      /* Leaving: the strips drive off the way they came and uncover the first screen. */
+      #splash.leaving { pointer-events: none; }
+      #splash.leaving i { overflow: visible; transform: translateY(calc(var(--d) * -102%)); transition: transform .6s calc(var(--n) * .05s) var(--mow); }
+      #splash.leaving .logo { scale: 0; transition: scale .3s cubic-bezier(.6, -.3, .7, 0); }
+      @media (prefers-reduced-motion: reduce) {
+        #splash *, #splash i::before { animation: none !important; transition: none !important; }
+        #splash.leaving { opacity: 0; transition: opacity .2s; }
+        #splash.leaving i { overflow: visible; transform: none; } #splash.leaving .logo { scale: 1; }
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <div id="splash" aria-hidden="true">
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      <svg class="logo" viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round">
+        <path style="--n: 0" pathLength="1" d="M27 46c0-9-3-15-9-19" />
+        <path style="--n: 1" pathLength="1" d="M32 46c0-12 1-20 4-29" />
+        <path style="--n: 2" pathLength="1" d="M38 46c0-7 3-12 9-15" />
+      </svg>
+    </div>
+    <noscript><style>#splash { display: none; }</style></noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

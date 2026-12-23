@@ -1,7 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../lib/auth'
 import { isManager } from '../lib/roles'
 import JobPhotos from './JobPhotos'
+import Sheet from './Sheet'
 import { supabase } from '../lib/supabase'
 import { STATUS_LABEL, type Job, type JobStatus, type Member, type Service } from '../lib/types'
 
@@ -53,6 +54,12 @@ export default function JobDialog({ job, defaults, services, members, onClose }:
     setForm(next)
   }
 
+  // Opened straight from a link, the dialog can be on screen before the services have loaded.
+  const first = services[0]
+  if (!job && !form.service_id && first) setForm({ ...form, service_id: first.id, price: String(first.default_price) })
+
+  const close = useCallback(() => onClose(false), [onClose])
+
   async function submit(e: FormEvent) {
     e.preventDefault()
     setBusy(true)
@@ -85,8 +92,8 @@ export default function JobDialog({ job, defaults, services, members, onClose }:
   }
 
   return (
-    <div className="overlay" onClick={() => onClose(false)}>
-      <form className="card form dialog" onSubmit={submit} onClick={(e) => e.stopPropagation()}>
+    <Sheet onClose={close}>
+      <form className="card form dialog" onSubmit={submit}>
         <h2>{job ? 'Edit job' : 'New job'}</h2>
         {!job && !defaults?.property_id && (
           <label>Property
@@ -125,7 +132,7 @@ export default function JobDialog({ job, defaults, services, members, onClose }:
         {job && <JobPhotos jobId={job.id} />}
         {error && <p className="error">{error}</p>}
         <div className="row">
-          <button disabled={busy}>{job ? 'Save' : 'Add job'}</button>
+          <button className="accent" disabled={busy}>{job ? 'Save' : 'Add job'}</button>
           <button type="button" className="secondary" onClick={() => onClose(false)}>Close</button>
           {job && (
             <button type="button" className="link danger push" onClick={remove}>
@@ -134,6 +141,6 @@ export default function JobDialog({ job, defaults, services, members, onClose }:
           )}
         </div>
       </form>
-    </div>
+    </Sheet>
   )
 }

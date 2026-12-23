@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Icon from '../components/Icon'
 import { useAuth } from '../lib/auth'
 import { isStaff } from '../lib/roles'
+import { initials } from '../lib/names'
 import { supabase } from '../lib/supabase'
 import type { Client } from '../lib/types'
 
@@ -96,7 +97,7 @@ export default function Clients() {
           </div>
           {error && <p className="error">{error}</p>}
           <div className="row">
-            <button>Save client</button>
+            <button className="accent">Save client</button>
             <button type="button" className="secondary" onClick={() => setAdding(false)}>Cancel</button>
           </div>
         </form>
@@ -104,24 +105,24 @@ export default function Clients() {
 
       <input type="search" placeholder="Search name, phone or address" value={query} onChange={(e) => setQuery(e.target.value)} />
 
-      <div className="card flush">
-        {filtered.length === 0 ? (
-          <p className="muted pad">{clients.length ? 'No matches.' : 'No clients yet.'}</p>
-        ) : (
-          <ul className="list linked">
-            {filtered.map((c) => (
-              <li key={c.id}>
-                <Link to={`/clients/${c.id}`}>
+      {filtered.length === 0 ? (
+        <p className="muted">{clients.length ? 'No matches.' : 'No clients yet.'}</p>
+      ) : (
+        <ul className="rows">
+          {filtered.map((c) => (
+            <li key={c.id}>
+              <Link className="item" to={`/clients/${c.id}`}>
+                <span className="avatar">{initials(c.name)}</span>
+                <span className="main">
                   <strong>{c.name}</strong>
-                  <span className="muted small">
-                    {c.properties.map((p) => p.address).join(' · ') || 'No address'}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+                  <span className="muted small">{c.properties.map((p) => p.address).join(', ') || 'No address'}</span>
+                </span>
+                <Icon name="chevronRight" size={18} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }

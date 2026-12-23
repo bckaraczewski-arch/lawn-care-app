@@ -4,6 +4,7 @@ import Icon from '../components/Icon'
 import JobDialog from '../components/JobDialog'
 import { useAuth } from '../lib/auth'
 import { addDays, formatDay, today } from '../lib/dates'
+import { initials } from '../lib/names'
 import { REQUEST_LABEL, type ServiceRequest } from '../lib/requests'
 import { supabase } from '../lib/supabase'
 import { JOB_SELECT, STATUS_LABEL, type JobRow } from '../lib/types'
@@ -44,18 +45,17 @@ export default function FrontDesk() {
   }, [load])
 
   const done = jobs.filter((j) => j.status === 'done').length
-  const firstName = active?.full_name.split(' ')[0]
 
   return (
     <div className="page">
       <div className="page-head">
         <div>
           <p className="eyebrow">{formatDay(today(), { weekday: 'long', month: 'long', day: 'numeric' })}</p>
-          <h1>Front desk{firstName ? `, ${firstName}` : ''}</h1>
+          <h1>Front desk</h1>
         </div>
         <div className="row">
           <button className="secondary" onClick={() => navigate('/clients?add=1')}><Icon name="plus" size={18} /> Client</button>
-          <button onClick={() => navigate('/schedule?new=1')}><Icon name="plus" size={18} strokeWidth={2.25} /> Book job</button>
+          <button className="accent desk-only" onClick={() => navigate('/schedule?new=1')}><Icon name="plus" size={18} strokeWidth={2.25} /> Book job</button>
         </div>
       </div>
 
@@ -93,7 +93,7 @@ export default function FrontDesk() {
             <ul className="list">
               {unassigned.slice(0, 8).map((j) => (
                 <li key={j.id}>
-                  <span>{formatDay(j.scheduled_date)} · <strong>{j.properties?.clients?.name}</strong><span className="muted small"> · {j.services?.name}</span></span>
+                  <span>{formatDay(j.scheduled_date)} <strong>{j.properties?.clients?.name}</strong><span className="muted small"> · {j.services?.name}</span></span>
                   <button className="link" onClick={() => setDialog(j)}>Assign</button>
                 </li>
               ))}
@@ -102,25 +102,22 @@ export default function FrontDesk() {
         </section>
       </div>
 
-      <section className="card">
-        <h2>Today’s visits</h2>
-        {jobs.length === 0 ? <p className="muted small" style={{ marginTop: '0.5rem' }}>Nothing scheduled today.</p> : (
-          <ul className="list">
-            {jobs.map((j) => (
-              <li key={j.id}>
-                <span>
-                  <strong>{j.properties?.clients?.name}</strong> · {j.services?.name}
-                  <span className="muted small"> · {j.properties?.address} · {memberName(j.crew_user_id)}</span>
-                </span>
-                <span className="row">
-                  {j.status !== 'scheduled' && <span className={`badge status-${j.status}`}>{STATUS_LABEL[j.status]}</span>}
-                  {j.properties?.clients?.phone && <a className="pill" href={`tel:${j.properties.clients.phone}`} aria-label={`Call ${j.properties.clients.name}`}><Icon name="phone" size={16} /></a>}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <div className="section-head"><h2>Today’s visits</h2><Link to="/schedule">Full schedule <Icon name="chevronRight" size={16} /></Link></div>
+      {jobs.length === 0 ? <p className="muted">Nothing scheduled today.</p> : (
+        <ul className="rows">
+          {jobs.map((j) => (
+            <li key={j.id} className="item">
+              <span className="avatar">{initials(j.properties?.clients?.name ?? '')}</span>
+              <span className="main">
+                <strong>{j.properties?.clients?.name}</strong>
+                <span className="muted small">{j.services?.name}, {j.properties?.address}</span>
+                <span className="small"><span className={`st status-${j.status}`}>{STATUS_LABEL[j.status]}</span>, {memberName(j.crew_user_id)}</span>
+              </span>
+              {j.properties?.clients?.phone && <a className="pill" href={`tel:${j.properties.clients.phone}`} aria-label={`Call ${j.properties.clients.name}`}><Icon name="phone" size={18} /></a>}
+            </li>
+          ))}
+        </ul>
+      )}
 
       {dialog && (
         <JobDialog job={dialog} services={services} members={members} onClose={(changed) => { setDialog(null); if (changed) void load() }} />

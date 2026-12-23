@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Brand from '../components/Brand'
+import Ready from '../components/Ready'
 import { supabase } from '../lib/supabase'
 
 export default function SignIn() {
@@ -24,6 +25,7 @@ export default function SignIn() {
 
   return (
     <div className="auth-page">
+      <Ready />
       <form className="card" onSubmit={onSubmit}>
         <Brand />
         <h1>Sign in</h1>
@@ -36,7 +38,7 @@ export default function SignIn() {
           <input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         </label>
         {error && <p className="error">{error}</p>}
-        <button disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        <button className="big accent" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         <p className="muted">
           New business? <Link to="/signup">Create a company account</Link>
         </p>

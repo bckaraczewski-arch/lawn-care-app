@@ -66,7 +66,7 @@ export default function Settings() {
         <label>Reply-to email for client emails
           <input type="email" value={company.reply_to_email} onChange={(e) => setCompany({ ...company, reply_to_email: e.target.value })} placeholder="office@yourbusiness.com" />
         </label>
-        <div className="row"><button>Save</button>{saved === 'company' && <span className="muted small">Saved</span>}</div>
+        <div className="row"><button className="accent">Save</button>{saved === 'company' && <span className="muted small">Saved</span>}</div>
       </form>
 
       <section className="card form">

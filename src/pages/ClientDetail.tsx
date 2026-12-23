@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import ClientMessages from '../components/ClientMessages'
+import Icon from '../components/Icon'
 import PortalInvite from '../components/PortalInvite'
 import JobDialog from '../components/JobDialog'
 import PlanForm from '../components/PlanForm'
@@ -58,11 +59,11 @@ export default function ClientDetail() {
 
   return (
     <div className="page">
-      <p className="small"><Link to="/clients">← Clients</Link></p>
+      <Link to="/clients" className="back"><Icon name="chevronLeft" size={18} /> Clients</Link>
       {editing ? (
         <ClientForm client={client} onDone={() => { setEditing(false); void load() }} />
       ) : (
-        <section className="card">
+        <section className="hero">
           <div className="row spread">
             <h1>{client.name}</h1>
             {isOwner && <button className="link" onClick={() => setEditing(true)}>Edit</button>}
@@ -72,7 +73,7 @@ export default function ClientDetail() {
             {client.phone && <a className="pill" href={`sms:${client.phone}`}>Text</a>}
             {client.email && <a className="pill" href={`mailto:${client.email}`}>{client.email}</a>}
           </div>
-          {client.notes && <p>{client.notes}</p>}
+          {client.notes && <p style={{ margin: 0 }}>{client.notes}</p>}
           {showMoney && <PortalInvite client={client} />}
         </section>
       )}
@@ -204,7 +205,7 @@ function ClientForm({ client, onDone }: { client: Client; onDone: () => void }) 
       </label>
       {error && <p className="error">{error}</p>}
       <div className="row">
-        <button>Save</button>
+        <button className="accent">Save</button>
         <button type="button" className="secondary" onClick={onDone}>Cancel</button>
         <button type="button" className="link danger push" onClick={archive}>Archive client</button>
       </div>
@@ -239,7 +240,7 @@ function PropertyForm({ companyId, clientId, onDone }: { companyId: string; clie
       </div>
       {error && <p className="error">{error}</p>}
       <div className="row">
-        <button>Save property</button>
+        <button className="accent">Save property</button>
         <button type="button" className="secondary" onClick={onDone}>Cancel</button>
       </div>
     </form>
