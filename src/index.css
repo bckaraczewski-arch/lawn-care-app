@@ -365,6 +365,13 @@ main { flex: 1; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 
 /* Hold the chart lines until the opening mower has started to uncover them. */
 html.opening .trend svg { animation-play-state: paused; }
+/* The orange button pops in as the orange mower drives off. */
+.tabbar a.fab { transition: transform .15s var(--ease), background .15s, scale .5s .95s cubic-bezier(.3, 1.6, .5, 1); }
+html.opening .tabbar a.fab { scale: 0; }
+/* With the quick opening, the screen settles forward into place as the cover parts. */
+html[data-intro='line'] .view { transition: scale .8s var(--ease); transform-origin: 50% 40vh; }
+html[data-intro='line'].opening .view { scale: .94; }
+html[data-intro='line'] .tabbar a.fab { transition-delay: 0s, 0s, .55s; }
 
 @media (prefers-reduced-motion: reduce) { #root *, .overlay, .overlay * { animation: none !important; transition: none !important; } }
 .person { display: flex; align-items: center; gap: 0.8rem; }
