@@ -93,7 +93,7 @@ export default function PlanForm({ companyId, propertyId, services, members, pla
       {plan && <p className="muted small">Saving updates all future visits that haven't been moved or started.</p>}
       {error && <p className="error">{error}</p>}
       <div className="row">
-        <button disabled={busy}>{plan ? 'Save changes' : 'Add recurring service'}</button>
+        <button className="accent" disabled={busy}>{plan ? 'Save changes' : 'Add recurring service'}</button>
         <button type="button" className="secondary" onClick={onDone}>Cancel</button>
       </div>
     </form>

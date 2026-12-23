@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { BrandMark } from './components/Brand'
 import Layout from './components/Layout'
+import Ready from './components/Ready'
 import { AuthProvider, useAuth } from './lib/auth'
 import { DEMO_MODE, savedDemoRole, signInAsDemo } from './lib/demo'
 import { supabaseConfigured, type Role } from './lib/supabase'
@@ -16,22 +18,24 @@ import SignIn from './pages/SignIn'
 import SignUp from './pages/SignUp'
 import Team from './pages/Team'
 
+function Loading({ label }: { label: string }) {
+  return <div className="auth-page"><div className="loading" role="status"><BrandMark size={56} /><span className="sr-only">{label}</span></div></div>
+}
+
 /** Demo mode: signs in as the last demo role used instead of showing the login screen. */
 function DemoSignIn() {
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
     void signInAsDemo(savedDemoRole()).then((e) => e && setError(e.message))
   }, [])
+  if (!error) return <Loading label="Opening the demo…" />
   return (
     <div className="auth-page">
-      {error ? (
-        <div className="card">
-          <h1>Demo unavailable</h1>
-          <p>Couldn't open the demo company: {error}. Run <code>scripts/seed-demo.mjs</code> to create it.</p>
-        </div>
-      ) : (
-        <p>Opening the demo…</p>
-      )}
+      <Ready />
+      <div className="card">
+        <h1>Demo unavailable</h1>
+        <p>Couldn't open the demo company: {error}. Run <code>scripts/seed-demo.mjs</code> to create it.</p>
+      </div>
     </div>
   )
 }
@@ -39,12 +43,13 @@ function DemoSignIn() {
 function RequireCompany({ children }: { children: ReactNode }) {
   const { loading, session, active } = useAuth()
   const location = useLocation()
-  if (loading) return <div className="auth-page"><p>Loading…</p></div>
+  if (loading) return <Loading label="Loading…" />
   if (!session && DEMO_MODE) return <DemoSignIn />
   if (!session) return <Navigate to="/signin" replace state={{ next: location.pathname }} />
   if (!active)
     return (
       <div className="auth-page">
+        <Ready />
         <div className="card">
           <h1>No company yet</h1>
           <p>Your login isn't part of a company. Ask your employer for an invite link, or <Link to="/signup">create a company</Link>.</p>
@@ -65,6 +70,7 @@ const WORKERS: Role[] = [...STAFF, 'crew']
 function SetupNotice() {
   return (
     <div className="auth-page">
+      <Ready />
       <div className="card">
         <h1>Almost there</h1>
         <p>Copy <code>.env.example</code> to <code>.env.local</code> and add your Supabase URL and anon key, then restart the dev server.</p>

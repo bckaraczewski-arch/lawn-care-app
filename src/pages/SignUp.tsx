@@ -2,6 +2,7 @@ import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { savePendingCompany, useAuth } from '../lib/auth'
 import Brand from '../components/Brand'
+import Ready from '../components/Ready'
 import { supabase } from '../lib/supabase'
 
 /** Owner signup: creates the login, then the company with the owner as its first member. */
@@ -64,6 +65,7 @@ export default function SignUp() {
 
   return (
     <div className="auth-page">
+      <Ready />
       <form className="card" onSubmit={onSubmit}>
         <Brand />
         <h1>Create your company account</h1>
@@ -84,7 +86,7 @@ export default function SignUp() {
           <input type="password" required minLength={8} autoComplete="new-password" value={form.password} onChange={set('password')} />
         </label>
         {error && <p className="error">{error}</p>}
-        <button disabled={busy}>{busy ? 'Creating…' : 'Create account'}</button>
+        <button className="big accent" disabled={busy}>{busy ? 'Creating…' : 'Create account'}</button>
         <p className="muted">
           Already have an account? <Link to="/signin">Sign in</Link>
         </p>

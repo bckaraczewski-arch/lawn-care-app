@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../lib/auth'
 import { ROLE_LABEL, invitableRoles } from '../lib/roles'
+import { initials } from '../lib/names'
 import { supabase, type Role } from '../lib/supabase'
 
 interface Member { user_id: string; full_name: string; role: Role }
@@ -90,8 +91,9 @@ export default function Team() {
         <ul className="list">
           {members.map((m) => (
             <li key={m.user_id}>
-              <span>
-                {m.full_name || 'Unnamed'} <span className="badge">{ROLE_LABEL[m.role]}</span>
+              <span className="person">
+                <span className="avatar">{initials(m.full_name)}</span>
+                <span><strong>{m.full_name || 'Unnamed'}</strong><span className="muted small">{ROLE_LABEL[m.role]}</span></span>
               </span>
               {canRemove && m.user_id !== session?.user.id && (
                 <button className="link danger" onClick={() => removeMember(m.user_id)}>Remove</button>
@@ -105,7 +107,7 @@ export default function Team() {
         <section className="card">
           <h2>Invite someone</h2>
           <p className="muted small">Clients are invited from their page under Clients.</p>
-          <form className="row" onSubmit={createInvite}>
+          <form className="row" style={{ marginTop: '0.8rem' }} onSubmit={createInvite}>
             <input placeholder="Name or phone (for your reference)" value={label} onChange={(e) => setLabel(e.target.value)} />
             <select value={role} onChange={(e) => setRole(e.target.value as Role)} aria-label="Role">
               {canInvite.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}

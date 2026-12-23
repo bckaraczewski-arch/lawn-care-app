@@ -28,7 +28,7 @@ export default function PortalInvite({ client }: { client: Client }) {
   }
 
   return (
-    <div className="row" style={{ marginTop: '0.75rem' }}>
+    <div className="row">
       <button className="secondary" onClick={invite}><Icon name="send" size={16} /> Invite to client portal</button>
       {status && <span className="muted small">{status}</span>}
     </div>

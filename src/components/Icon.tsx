@@ -22,10 +22,15 @@ const PATHS = {
   play: 'M7 4l13 8-13 8z',
   inbox: 'M3 13l3-8h12l3 8v6H3zM3 13h5l1 2h6l1-2h5',
   send: 'M4 12l16-8-6 16-2-6z',
+  bell: 'M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 21h4',
+  up: 'M12 19V5M6 11l6-6 6 6',
   leaf: 'M5 19c0-9 6-14 15-14 0 9-5 15-14 15M5 19l7-7',
 } as const
 
 export type IconName = keyof typeof PATHS
+
+/** Icons drawn with open lines: the tab bar thickens these when active instead of filling them. */
+const OUTLINE = new Set<IconName>(['route', 'phone', 'calendar', 'inbox', 'plus'])
 
 export default function Icon({ name, size = 20, strokeWidth = 1.75, label }: { name: IconName; size?: number; strokeWidth?: number; label?: string }) {
   return (
@@ -41,7 +46,7 @@ export default function Icon({ name, size = 20, strokeWidth = 1.75, label }: { n
       aria-hidden={label ? undefined : true}
       role={label ? 'img' : undefined}
       aria-label={label}
-      className="icon"
+      className={OUTLINE.has(name) ? 'icon outline' : 'icon'}
     >
       <path d={PATHS[name]} />
     </svg>

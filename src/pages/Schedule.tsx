@@ -16,8 +16,10 @@ export default function Schedule() {
   const [start, setStart] = useState(() => weekStart(today()))
   const [crew, setCrew] = useState<string>('all')
   const [jobs, setJobs] = useState<JobRow[]>([])
-  const [params] = useSearchParams()
-  const [dialog, setDialog] = useState<{ job?: JobRow; date?: string } | null>(params.get('new') === '1' ? { date: today() } : null)
+  const [params, setParams] = useSearchParams()
+  const [picked, setDialog] = useState<{ job?: JobRow; date?: string } | null>(null)
+  // The orange tab bar button links here with ?new=1, including while this page is already open.
+  const dialog = picked ?? (params.get('new') === '1' ? { date: today() } : null)
   const showMoney = isManager(active?.role)
   const end = addDays(start, 6)
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(start, i)), [start])
@@ -49,10 +51,10 @@ export default function Schedule() {
     <div className="page wide">
       <div className="page-head">
         <div>
-          <p className="eyebrow">{visible.length} {visible.length === 1 ? 'job' : 'jobs'}{showMoney && ` · ${money(weekTotal)}`} this week</p>
+          <p className="eyebrow">{visible.length} {visible.length === 1 ? 'job' : 'jobs'} this week{showMoney && `, ${money(weekTotal)}`}</p>
           <h1>Schedule</h1>
         </div>
-        <button onClick={() => setDialog({ date: today() })}><Icon name="plus" size={18} strokeWidth={2.25} /> New job</button>
+        <button className="accent desk-only" onClick={() => setDialog({ date: today() })}><Icon name="plus" size={18} strokeWidth={2.25} /> New job</button>
       </div>
       <div className="row">
         <button className="secondary icon-btn" onClick={() => setStart(addDays(start, -7))} aria-label="Previous week"><Icon name="chevronLeft" /></button>
@@ -98,7 +100,11 @@ export default function Schedule() {
           defaults={{ scheduled_date: dialog.date, crew_user_id: crew !== 'all' && crew !== 'none' ? crew : null }}
           services={services}
           members={members}
-          onClose={(changed) => { setDialog(null); if (changed) void load() }}
+          onClose={(changed) => {
+            setDialog(null)
+            if (params.has('new')) setParams({}, { replace: true })
+            if (changed) void load()
+          }}
         />
       )}
     </div>
