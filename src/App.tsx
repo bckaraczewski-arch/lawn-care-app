@@ -22,10 +22,18 @@ function Loading({ label }: { label: string }) {
   return <div className="auth-page"><div className="loading" role="status"><BrandMark size={56} /><span className="sr-only">{label}</span></div></div>
 }
 
-/** Demo mode: signs in as the last demo role used instead of showing the login screen. */
+// One automatic demo sign-in per page load, so a broken demo company shows an error instead of looping.
+let demoAttempted = false
+
+/**
+ * Demo mode: signs in as the last demo role used instead of showing the login screen.
+ * Also replaces a login saved on the device that has no company (an old test account, say).
+ */
 function DemoSignIn() {
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(demoAttempted ? 'the demo company could not be opened' : null)
   useEffect(() => {
+    if (demoAttempted) return
+    demoAttempted = true
     void signInAsDemo(savedDemoRole()).then((e) => e && setError(e.message))
   }, [])
   if (!error) return <Loading label="Opening the demo…" />
@@ -41,11 +49,24 @@ function DemoSignIn() {
 }
 
 function RequireCompany({ children }: { children: ReactNode }) {
-  const { loading, session, active } = useAuth()
+  const { loading, session, active, loadError, refresh } = useAuth()
   const location = useLocation()
   if (loading) return <Loading label="Loading…" />
   if (!session && DEMO_MODE) return <DemoSignIn />
   if (!session) return <Navigate to="/signin" replace state={{ next: location.pathname }} />
+  if (!active && DEMO_MODE && !demoAttempted) return <DemoSignIn />
+  if (!active && loadError)
+    return (
+      <div className="auth-page">
+        <Ready />
+        <div className="card">
+          <h1>Couldn't load your company</h1>
+          <p>{loadError}</p>
+          <button onClick={() => void refresh()}>Try again</button>
+        </div>
+      </div>
+    )
+  if (!active && DEMO_MODE) return <DemoSignIn />
   if (!active)
     return (
       <div className="auth-page">
