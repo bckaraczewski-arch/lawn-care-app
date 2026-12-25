@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { PortalBillingDue } from '../components/BillingSummary'
 import Icon from '../components/Icon'
 import JobPhotos from '../components/JobPhotos'
 import { useAuth } from '../lib/auth'
@@ -59,6 +60,7 @@ export function PortalHome() {
 
   // The owner decides which of these show, and in what order.
   const sections: Record<string, ReactNode> = {
+    billing: can('portal_billing') && <PortalBillingDue />,
     next: (
       <section className="hero">
         {jobs === null ? <span className="label">Loading…</span> : next ? (

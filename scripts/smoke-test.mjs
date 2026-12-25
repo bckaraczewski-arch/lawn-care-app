@@ -145,6 +145,37 @@ await A.sb.from('company_roles').update({ permissions: { change_prices: false } 
 const { error: e34 } = await S.sb.from('jobs').update({ price: 1 }).eq('id', rjob?.id)
 check('turning off a permission takes effect', !!e34)
 
+// Quotes and invoices
+const quoteDoc = { kind: 'quote', client_id: cl?.id, property_id: pr?.id, issue_date: today, due_date: through, tax_rate: 8.25 }
+const { data: qid, error: e40 } = await A.sb.rpc('save_billing_doc', { cid: acme, did: null, expected_version: null, doc: quoteDoc, lines: [{ description: 'Cleanup', qty: 2, unit_price: 100 }] })
+check('owner writes a quote', !e40, e40?.message)
+const { data: hidden } = await P.sb.from('billing_docs').select('id')
+check('client cannot see a draft', hidden?.length === 0)
+const { error: e41 } = await A.sb.rpc('send_billing_doc', { did: qid })
+const { data: pq } = await P.sb.from('billing_docs').select('id, total, billing_lines(amount)')
+check('client sees the sent quote with its total', !e41 && pq?.length === 1 && Number(pq[0].total) === 216.5 && pq[0].billing_lines.length === 1, e41?.message ?? JSON.stringify(pq))
+const { data: rq } = await R.sb.from('billing_docs').select('id')
+const { data: cq } = await C.sb.from('billing_docs').select('id')
+const { data: bq } = await B.sb.from('billing_docs').select('id').eq('company_id', acme)
+check('receptionist, crew and company B cannot see it', rq?.length === 0 && cq?.length === 0 && bq?.length === 0)
+const { error: e42 } = await A.sb.from('billing_docs').update({ total: 1 }).eq('id', qid)
+check('totals cannot be edited directly', !!e42)
+const { error: e43 } = await P.sb.rpc('respond_to_quote', { did: qid, expected_version: 1, approve: true, note: '' })
+check('client approves the quote', !e43, e43?.message)
+const billable = { cid: acme, did: null, expected_version: null, doc: { kind: 'invoice', client_id: cl?.id, quote_id: qid, issue_date: today }, lines: [{ description: 'Mowing', qty: 1, unit_price: 45, job_id: job?.id }] }
+const { data: iid, error: e44 } = await S.sb.rpc('save_billing_doc', billable)
+check('secretary invoices a finished visit', !e44, e44?.message)
+const { error: e45 } = await S.sb.rpc('save_billing_doc', billable)
+check('the same visit cannot be billed twice', !!e45)
+const { data: open, error: e46 } = await A.sb.from('jobs').select('id, billing_lines(id)').eq('company_id', acme).eq('status', 'done').is('billing_lines', null)
+check('billed visit leaves the not-invoiced list', !e46 && open?.length > 0 && !open.some((j) => j.id === job?.id), e46?.message ?? `${open?.length}`)
+await S.sb.rpc('send_billing_doc', { did: iid })
+const { error: e47 } = await P.sb.rpc('record_payment', { did: iid, amount: 45, method: 'cash', paid_on: today })
+check('client cannot record a payment', !!e47)
+const { error: e48 } = await S.sb.rpc('record_payment', { did: iid, amount: 45, method: 'cash', paid_on: today })
+const { data: paid } = await P.sb.from('billing_docs').select('status').eq('id', iid).single()
+check('payment marks the invoice paid', !e48 && paid?.status === 'paid', e48?.message ?? paid?.status)
+
 // Leave nothing queued to send to fake addresses.
 await A.sb.from('messages').update({ status: 'skipped' }).eq('company_id', acme).eq('status', 'queued')
 

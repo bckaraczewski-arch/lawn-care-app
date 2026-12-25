@@ -58,8 +58,14 @@ function RoleForm({ role, onDone }: { role?: CompanyRole; onDone: () => void }) 
   function toggle(k: Permission, value: boolean) {
     const next = { ...perms, [k]: value }
     // Turning something on turns on what it relies on; turning that off turns this off too.
-    if (value && NEEDS[k]) next[NEEDS[k]] = true
-    if (!value) for (const [child, parent] of Object.entries(NEEDS)) if (parent === k) next[child as Permission] = false
+    if (value) for (let need = NEEDS[k]; need; need = NEEDS[need]) next[need] = true
+    const dropChildren = (parent: Permission) => {
+      for (const child of Object.keys(NEEDS) as Permission[]) if (NEEDS[child] === parent) {
+        next[child] = false
+        dropChildren(child)
+      }
+    }
+    if (!value) dropChildren(k)
     setPerms(next)
   }
 

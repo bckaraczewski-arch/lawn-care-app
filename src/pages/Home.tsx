@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } f
 import { Link } from 'react-router-dom'
 import Icon from '../components/Icon'
 import Trend from '../components/Trend'
+import BillingSummary from '../components/BillingSummary'
 import { useAuth } from '../lib/auth'
 import { useCompany } from '../lib/company'
 import { addDays, formatDay, money, today } from '../lib/dates'
@@ -136,6 +137,7 @@ function OwnerHome() {
         <div className="card stat"><span className="label">Jobs done today</span><span className="big">{doneToday.length} of {jobs.length}</span></div>
       </div>
     ),
+    billing: can('view_billing') && <BillingSummary />,
     crews: (
       <>
       <div className="section-head"><h2>Crews</h2>{can('view_team') && <Link to="/team">View team <Icon name="chevronRight" size={16} /></Link>}</div>

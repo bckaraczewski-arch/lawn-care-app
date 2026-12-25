@@ -10,9 +10,15 @@ All companies share one database. Every business table carries a `company_id`, a
 
 ## What owners can customize
 
-Owners shape their own company under **Settings**: business details, services, teams, roles and permissions (including roles they make up), app name, logo and color, which features are on, home screen sections, menu and status wording, custom fields on clients, properties and jobs, repeat schedules, skip reasons, reminder timing, templates and saved replies.
+Owners shape their own company under **Settings**: business details, services, teams, roles and permissions (including roles they make up), app name, logo and color, which features are on, home screen sections, menu and status wording, custom fields on clients, properties and jobs, repeat schedules, skip reasons, reminder timing, templates and saved replies, and what quotes and invoices start with.
 
 Permissions live in `company_roles` and are enforced by `has_perm()` in the database policies; `src/lib/permissions.ts` mirrors the same names and defaults for the screens. Two are screen-only: "See prices and earnings" and "Open the team page". Look-and-feel choices live in `companies.settings`.
+
+## Quotes and invoices
+
+Staff with permission write quotes and invoices under **Billing**. Sending one shows it in the client's portal, where the client approves or declines quotes. Invoices can be filled from finished visits (each visit is billed once) or from an approved quote, and payments are recorded by hand.
+
+All changes go through functions in `0009_quotes_invoices.sql`; the tables themselves are read-only to the app, and totals are worked out in the database. Unlike "See prices and earnings", the billing permissions are enforced by the database.
 
 ## Set up
 
@@ -50,7 +56,7 @@ Every push to `main` builds and deploys to GitHub Pages: https://bckaraczewski-a
 | `npm run build` | Type check and production build (includes the service worker) |
 | `npm run lint` | Lint |
 | `node --env-file=.env.local scripts/smoke-test.mjs` | End-to-end check against your real Supabase project (needs Confirm email off; creates test companies) |
-| `scripts/test-db.sh` | Applies migrations to a throwaway Postgres and runs the database tests (company isolation, crew limits, recurring jobs, roles, customization) |
+| `scripts/test-db.sh` | Applies migrations to a throwaway Postgres and runs the database tests (company isolation, crew limits, recurring jobs, roles, customization, billing) |
 
 ## Roadmap
 
@@ -60,3 +66,5 @@ Every push to `main` builds and deploys to GitHub Pages: https://bckaraczewski-a
 4. Client messages: automatic reminder and job-complete emails, one-tap texts from the user's phone, message history (done)
 6. Paid automatic texts (Twilio) as an upgrade
 5. Basic reports
+7. Quotes, invoices and recorded payments (done)
+8. Online card payment (needs Stripe)

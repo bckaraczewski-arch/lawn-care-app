@@ -29,13 +29,15 @@ const PATHS = {
   toggle: 'M8 6h8a6 6 0 010 12H8A6 6 0 018 6zM16 14.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z',
   list: 'M4 6h16M4 12h16M4 18h16',
   text: 'M5 7V5h14v2M12 5v14M9 19h6',
+  receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+  trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
   leaf: 'M5 19c0-9 6-14 15-14 0 9-5 15-14 15M5 19l7-7',
 } as const
 
 export type IconName = keyof typeof PATHS
 
 /** Icons drawn with open lines: the tab bar thickens these when active instead of filling them. */
-const OUTLINE = new Set<IconName>(['route', 'phone', 'calendar', 'inbox', 'plus'])
+const OUTLINE = new Set<IconName>(['route', 'phone', 'calendar', 'inbox', 'plus', 'receipt'])
 
 export default function Icon({ name, size = 20, strokeWidth = 1.75, label }: { name: IconName; size?: number; strokeWidth?: number; label?: string }) {
   return (

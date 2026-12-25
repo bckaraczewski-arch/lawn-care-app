@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import ClientBilling from '../components/ClientBilling'
 import ClientMessages from '../components/ClientMessages'
 import Icon from '../components/Icon'
 import PortalInvite from '../components/PortalInvite'
@@ -167,6 +168,8 @@ export default function ClientDetail() {
           </ul>
         )}
       </section>
+
+      {can('view_billing') && <ClientBilling clientId={client.id} />}
 
       {can('message_clients') && <ClientMessages client={client} />}
 

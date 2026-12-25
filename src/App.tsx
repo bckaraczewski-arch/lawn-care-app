@@ -10,6 +10,9 @@ import type { Permission } from './lib/permissions'
 import { supabaseConfigured } from './lib/supabase'
 import AcceptInvite from './pages/AcceptInvite'
 import ClientDetail from './pages/ClientDetail'
+import Billing from './pages/Billing'
+import BillingDoc from './pages/BillingDoc'
+import BillingEdit from './pages/BillingEdit'
 import Clients from './pages/Clients'
 import Home from './pages/Home'
 import { PortalMessages, PortalRequest, PortalVisits } from './pages/Portal'
@@ -124,6 +127,10 @@ export default function App() {
             <Route path="requests" element={<Inbox />} />
             <Route path="clients" element={<Allow any={['view_clients']}><Clients /></Allow>} />
             <Route path="clients/:id" element={<Allow any={['view_clients']}><ClientDetail /></Allow>} />
+            <Route path="billing" element={<Allow any={['view_billing', 'portal_billing']}><Billing /></Allow>} />
+            <Route path="billing/new" element={<Allow any={['manage_billing']}><BillingEdit /></Allow>} />
+            <Route path="billing/:id" element={<Allow any={['view_billing', 'portal_billing']}><BillingDoc /></Allow>} />
+            <Route path="billing/:id/edit" element={<Allow any={['manage_billing']}><BillingEdit /></Allow>} />
             <Route path="team" element={<Allow any={['view_team']}><Team /></Allow>} />
             <Route path="settings/:section?" element={<Settings />} />
             <Route path="visits" element={<ClientOnly><PortalVisits /></ClientOnly>} />

@@ -12,7 +12,7 @@ interface PropertyOption { id: string; address: string; clients: { name: string 
 interface Props {
   job?: Job
   /** Prefill for a new job. */
-  defaults?: { property_id?: string; service_id?: string; scheduled_date?: string; assignee?: Assignee }
+  defaults?: { property_id?: string; service_id?: string; scheduled_date?: string; assignee?: Assignee; price?: number; notes?: string; quote_id?: string }
   services: Service[]
   members: Member[]
   teams: Team[]
@@ -32,8 +32,8 @@ export default function JobDialog({ job, defaults, services: allServices, member
     service_id: job?.service_id ?? defaults?.service_id ?? services[0]?.id ?? '',
     scheduled_date: job?.scheduled_date ?? defaults?.scheduled_date ?? '',
     assignee: assigneeKey(job ?? defaults?.assignee ?? {}),
-    price: String(job?.price ?? (services.find((s) => s.id === defaults?.service_id) ?? services[0])?.default_price ?? ''),
-    notes: job?.notes ?? '',
+    price: String(job?.price ?? defaults?.price ?? (services.find((s) => s.id === defaults?.service_id) ?? services[0])?.default_price ?? ''),
+    notes: job?.notes ?? defaults?.notes ?? '',
     status: job?.status ?? ('scheduled' as JobStatus),
   })
   const [error, setError] = useState<string | null>(null)
@@ -67,7 +67,7 @@ export default function JobDialog({ job, defaults, services: allServices, member
 
   // Opened straight from a link, the dialog can be on screen before the services have loaded.
   const first = services[0]
-  if (!job && !form.service_id && first) setForm({ ...form, service_id: first.id, price: String(first.default_price) })
+  if (!job && !form.service_id && first) setForm({ ...form, service_id: first.id, price: String(defaults?.price ?? first.default_price) })
 
   const close = useCallback(() => onClose(false), [onClose])
 
@@ -86,7 +86,7 @@ export default function JobDialog({ job, defaults, services: allServices, member
     }
     const res = job
       ? await supabase.from('jobs').update(row).eq('id', job.id).select('id').single()
-      : await supabase.from('jobs').insert({ ...row, company_id: companyId }).select('id').single()
+      : await supabase.from('jobs').insert({ ...row, company_id: companyId, ...(defaults?.quote_id && { quote_id: defaults.quote_id }) }).select('id').single()
     const failed = res.error?.message ?? (fields.length ? await saveAnswers(companyId, 'job', res.data!.id, fields, answers) : null)
     setBusy(false)
     // A new job that saved without its extra answers must not be added twice, so the form closes.

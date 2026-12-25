@@ -4,6 +4,7 @@ import Icon from '../components/Icon'
 import JobDialog from '../components/JobDialog'
 import { useAuth } from '../lib/auth'
 import { useCompany } from '../lib/company'
+import { newDocLink } from '../lib/billing'
 import { formatDay, today } from '../lib/dates'
 import { REQUEST_LABEL, type RequestStatus, type ServiceRequest } from '../lib/requests'
 import { supabase } from '../lib/supabase'
@@ -88,6 +89,9 @@ export default function Requests() {
           {tab === 'open' && (
             <div className="row">
               {r.property_id && can('manage_schedule') && <button onClick={() => setBooking(r)}><Icon name="calendar" size={18} /> Book it</button>}
+              {r.kind === 'new_service' && can('manage_billing') && (
+                <Link className="pill" to={newDocLink('quote', { client: r.client_id, property: r.property_id, service: r.service_id })}><Icon name="receipt" size={16} /> Write a quote</Link>
+              )}
               <button className="secondary" onClick={() => setStatus(r, 'done')}><Icon name="check" size={18} /> Mark handled</button>
               <button className="link danger" onClick={() => setStatus(r, 'declined')}>Decline</button>
             </div>
