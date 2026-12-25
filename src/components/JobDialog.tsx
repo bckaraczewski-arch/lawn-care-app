@@ -1,34 +1,38 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { useAuth } from '../lib/auth'
-import { isManager } from '../lib/roles'
+import { useCompany } from '../lib/company'
+import { AssigneeOptions, assigneeKey, parseAssignee } from './AssigneeSelect'
+import { CustomInputs, saveAnswers, toAnswers, useCustomFields, type Answers } from './CustomFields'
 import JobPhotos from './JobPhotos'
 import Sheet from './Sheet'
 import { supabase } from '../lib/supabase'
-import { STATUS_LABEL, type Job, type JobStatus, type Member, type Service } from '../lib/types'
+import { STATUS_LABEL, type Assignee, type CustomValue, type Job, type JobStatus, type Member, type Service, type Team } from '../lib/types'
 
 interface PropertyOption { id: string; address: string; clients: { name: string } | null }
 
 interface Props {
   job?: Job
   /** Prefill for a new job. */
-  defaults?: { property_id?: string; scheduled_date?: string; crew_user_id?: string | null }
+  defaults?: { property_id?: string; service_id?: string; scheduled_date?: string; assignee?: Assignee }
   services: Service[]
   members: Member[]
+  teams: Team[]
   onClose: (changed: boolean) => void
 }
 
 /** Create a one-time job, or edit any job (move date, reassign, price, status). */
-export default function JobDialog({ job, defaults, services, members, onClose }: Props) {
-  const { active } = useAuth()
-  const companyId = active!.company_id
-  const canPrice = isManager(active?.role)
+export default function JobDialog({ job, defaults, services: allServices, members, teams, onClose }: Props) {
+  const { companyId, can, showMoney, feature, statusLabel } = useCompany()
+  const canPrice = can('change_prices')
+  const services = allServices.filter((s) => s.active || s.id === job?.service_id)
+  const fields = useCustomFields('job')
+  const [answers, setAnswers] = useState<Answers>({})
   const [properties, setProperties] = useState<PropertyOption[]>([])
   const [form, setForm] = useState({
     property_id: job?.property_id ?? defaults?.property_id ?? '',
-    service_id: job?.service_id ?? services[0]?.id ?? '',
+    service_id: job?.service_id ?? defaults?.service_id ?? services[0]?.id ?? '',
     scheduled_date: job?.scheduled_date ?? defaults?.scheduled_date ?? '',
-    crew_user_id: job?.crew_user_id ?? defaults?.crew_user_id ?? '',
-    price: String(job?.price ?? services[0]?.default_price ?? ''),
+    assignee: assigneeKey(job ?? defaults?.assignee ?? {}),
+    price: String(job?.price ?? (services.find((s) => s.id === defaults?.service_id) ?? services[0])?.default_price ?? ''),
     notes: job?.notes ?? '',
     status: job?.status ?? ('scheduled' as JobStatus),
   })
@@ -44,6 +48,13 @@ export default function JobDialog({ job, defaults, services, members, onClose }:
       .order('address')
       .then(({ data }) => setProperties((data as unknown as PropertyOption[]) ?? []))
   }, [companyId, job, defaults?.property_id])
+
+  const jobId = job?.id
+  useEffect(() => {
+    if (!jobId) return
+    void supabase.from('custom_values').select('field_id, value').eq('job_id', jobId)
+      .then(({ data }) => setAnswers(toAnswers(data as CustomValue[])))
+  }, [jobId])
 
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => {
     const next = { ...form, [k]: e.target.value }
@@ -68,16 +79,18 @@ export default function JobDialog({ job, defaults, services, members, onClose }:
       property_id: form.property_id,
       service_id: form.service_id,
       scheduled_date: form.scheduled_date,
-      crew_user_id: form.crew_user_id || null,
+      ...parseAssignee(form.assignee),
       price: Number(form.price) || 0,
       notes: form.notes,
       status: form.status,
     }
     const res = job
-      ? await supabase.from('jobs').update(row).eq('id', job.id)
-      : await supabase.from('jobs').insert({ ...row, company_id: companyId })
+      ? await supabase.from('jobs').update(row).eq('id', job.id).select('id').single()
+      : await supabase.from('jobs').insert({ ...row, company_id: companyId }).select('id').single()
+    const failed = res.error?.message ?? (fields.length ? await saveAnswers(companyId, 'job', res.data!.id, fields, answers) : null)
     setBusy(false)
-    if (res.error) setError(res.error.message)
+    // A new job that saved without its extra answers must not be added twice, so the form closes.
+    if (failed && (res.error || job)) setError(failed)
     else onClose(true)
   }
 
@@ -113,23 +126,24 @@ export default function JobDialog({ job, defaults, services, members, onClose }:
           </label>
           <label>Date<input type="date" required value={form.scheduled_date} onChange={set('scheduled_date')} /></label>
           <label>Crew
-            <select value={form.crew_user_id} onChange={set('crew_user_id')}>
+            <select value={form.assignee} onChange={set('assignee')}>
               <option value="">Unassigned</option>
-              {members.map((m) => <option key={m.user_id} value={m.user_id}>{m.full_name || 'Unnamed'}</option>)}
+              <AssigneeOptions members={members} teams={teams} />
             </select>
           </label>
-          <label>Price ($)<input type="number" min="0" step="0.01" inputMode="decimal" value={form.price} onChange={set('price')} disabled={!canPrice} title={canPrice ? undefined : 'Only owners and secretaries can change prices'} /></label>
+          {showMoney && <label>Price ($)<input type="number" min="0" step="0.01" inputMode="decimal" value={form.price} onChange={set('price')} disabled={!canPrice} title={canPrice ? undefined : 'You don’t have permission to change prices'} /></label>}
           {job && (
             <label>Status
               <select value={form.status} onChange={set('status')}>
-                {Object.entries(STATUS_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                {(Object.keys(STATUS_LABEL) as JobStatus[]).map((v) => <option key={v} value={v}>{statusLabel(v)}</option>)}
               </select>
             </label>
           )}
         </div>
+        <CustomInputs fields={fields} answers={answers} onChange={setAnswers} />
         <label>Notes for the crew<input value={form.notes} onChange={set('notes')} /></label>
         {job?.crew_notes && <p className="small"><strong>Crew notes:</strong> {job.crew_notes}</p>}
-        {job && <JobPhotos jobId={job.id} />}
+        {job && feature('photos') && <JobPhotos jobId={job.id} />}
         {error && <p className="error">{error}</p>}
         <div className="row">
           <button className="accent" disabled={busy}>{job ? 'Save' : 'Add job'}</button>

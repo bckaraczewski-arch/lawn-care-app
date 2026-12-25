@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Icon from '../components/Icon'
-import { useAuth } from '../lib/auth'
-import { isStaff } from '../lib/roles'
+import { useCompany } from '../lib/company'
 import { initials } from '../lib/names'
 import { supabase } from '../lib/supabase'
 import type { Client } from '../lib/types'
@@ -10,16 +9,15 @@ import type { Client } from '../lib/types'
 type ClientRow = Client & { properties: { address: string }[] }
 
 export default function Clients() {
-  const { active } = useAuth()
+  const { companyId, can, menuLabel } = useCompany()
   const navigate = useNavigate()
-  const isOwner = isStaff(active?.role)
+  const canEdit = can('manage_clients')
   const [clients, setClients] = useState<ClientRow[]>([])
   const [query, setQuery] = useState('')
   const [params] = useSearchParams()
-  const [adding, setAdding] = useState(params.get('add') === '1')
+  const [adding, setAdding] = useState(canEdit && params.get('add') === '1')
   const [form, setForm] = useState({ name: '', phone: '', email: '', address: '', city: '', zip: '' })
   const [error, setError] = useState<string | null>(null)
-  const companyId = active?.company_id
 
   const load = useCallback(async () => {
     if (!companyId) return
@@ -77,9 +75,9 @@ export default function Clients() {
       <div className="page-head">
         <div>
           <p className="eyebrow">{clients.length} active</p>
-          <h1>Clients</h1>
+          <h1>{menuLabel('clients')}</h1>
         </div>
-        {isOwner && !adding && <button onClick={() => setAdding(true)}><Icon name="plus" size={18} strokeWidth={2.25} /> Add client</button>}
+        {canEdit && !adding && <button onClick={() => setAdding(true)}><Icon name="plus" size={18} strokeWidth={2.25} /> Add client</button>}
       </div>
 
       {adding && (

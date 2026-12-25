@@ -1,29 +1,41 @@
 import { useState, type FormEvent } from 'react'
-import { useAuth } from '../lib/auth'
+import { useCompany } from '../lib/company'
 import { addDays, today } from '../lib/dates'
-import { isManager } from '../lib/roles'
 import { supabase } from '../lib/supabase'
-import { FREQUENCY_LABEL, type Frequency, type Member, type Plan, type Service } from '../lib/types'
+import { FREQUENCY_LABEL, type Frequency, type Member, type Plan, type Service, type Team } from '../lib/types'
+import { AssigneeOptions, assigneeKey, parseAssignee } from './AssigneeSelect'
 
 interface Props {
   companyId: string
   propertyId: string
   services: Service[]
   members: Member[]
+  teams: Team[]
   plan?: Plan
   onDone: () => void
 }
 
 /** Create or edit a recurring service for one property. */
-export default function PlanForm({ companyId, propertyId, services, members, plan, onDone }: Props) {
-  const { active } = useAuth()
-  const canPrice = isManager(active?.role)
+export default function PlanForm({ companyId, propertyId, services: allServices, members, teams, plan, onDone }: Props) {
+  const { can, showMoney, settings, repeatLabel } = useCompany()
+  const canPrice = can('change_prices')
+  const services = allServices.filter((s) => s.active || s.id === plan?.service_id)
+  // The owner's repeat choices, plus whatever this plan already uses. Custom ones are "custom:<days>".
+  const current = plan && (plan.frequency === 'custom' ? `custom:${plan.interval_days}` : plan.frequency)
+  const repeats = [
+    ...Object.keys(FREQUENCY_LABEL).filter((f) => !settings.hidden_repeats?.includes(f)),
+    ...(settings.repeats ?? []).map((r) => `custom:${r.days}`),
+  ]
+  if (current && !repeats.includes(current)) repeats.push(current)
+  const splitRepeat = (v: string) => ({
+    frequency: v.split(':')[0] as Frequency, interval_days: v.startsWith('custom:') ? Number(v.slice(7)) : null,
+  })
   const [form, setForm] = useState({
     service_id: plan?.service_id ?? services[0]?.id ?? '',
-    frequency: plan?.frequency ?? ('weekly' as Frequency),
+    repeat: current ?? repeats[0] ?? 'weekly',
     start_date: plan?.start_date ?? today(),
     end_date: plan?.end_date ?? '',
-    crew_user_id: plan?.crew_user_id ?? '',
+    assignee: assigneeKey(plan ?? {}),
     price: String(plan?.price ?? services[0]?.default_price ?? ''),
     notes: plan?.notes ?? '',
   })
@@ -47,10 +59,10 @@ export default function PlanForm({ companyId, propertyId, services, members, pla
       company_id: companyId,
       property_id: propertyId,
       service_id: form.service_id,
-      frequency: form.frequency,
+      ...splitRepeat(form.repeat),
       start_date: form.start_date,
       end_date: form.end_date || null,
-      crew_user_id: form.crew_user_id || null,
+      ...parseAssignee(form.assignee),
       price: Number(form.price) || 0,
       notes: form.notes,
     }
@@ -75,19 +87,19 @@ export default function PlanForm({ companyId, propertyId, services, members, pla
           </select>
         </label>
         <label>How often
-          <select value={form.frequency} onChange={set('frequency')}>
-            {Object.entries(FREQUENCY_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          <select value={form.repeat} onChange={set('repeat')}>
+            {repeats.map((v) => <option key={v} value={v}>{repeatLabel(splitRepeat(v))}</option>)}
           </select>
         </label>
         <label>First visit<input type="date" required value={form.start_date} onChange={set('start_date')} /></label>
         <label>Last visit (optional)<input type="date" value={form.end_date} onChange={set('end_date')} /></label>
         <label>Crew
-          <select value={form.crew_user_id} onChange={set('crew_user_id')}>
+          <select value={form.assignee} onChange={set('assignee')}>
             <option value="">Unassigned</option>
-            {members.map((m) => <option key={m.user_id} value={m.user_id}>{m.full_name || 'Unnamed'}</option>)}
+            <AssigneeOptions members={members} teams={teams} />
           </select>
         </label>
-        <label>Price per visit ($)<input type="number" min="0" step="0.01" inputMode="decimal" value={form.price} onChange={set('price')} disabled={!canPrice} title={canPrice ? undefined : 'Only owners and secretaries can change prices'} /></label>
+        {showMoney && <label>Price per visit ($)<input type="number" min="0" step="0.01" inputMode="decimal" value={form.price} onChange={set('price')} disabled={!canPrice} title={canPrice ? undefined : 'You don’t have permission to change prices'} /></label>}
       </div>
       <label>Notes for the crew<input value={form.notes} onChange={set('notes')} placeholder="Bag clippings, watch for dog" /></label>
       {plan && <p className="muted small">Saving updates all future visits that haven't been moved or started.</p>}

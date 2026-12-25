@@ -19,10 +19,10 @@ export function addDays(s: string, n: number): string {
 
 export const today = () => toISODate(new Date())
 
-/** Monday of the week containing s. */
-export function weekStart(s: string): string {
+/** First day of the week containing s. startDay: 0 = Sunday, 1 = Monday, as the owner chose. */
+export function weekStart(s: string, startDay = 1): string {
   const d = parseISODate(s)
-  const offset = (d.getDay() + 6) % 7
+  const offset = (d.getDay() - startDay + 7) % 7
   return addDays(s, -offset)
 }
 

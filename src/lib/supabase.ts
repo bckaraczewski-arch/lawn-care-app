@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import type { CompanyRole, CompanySettings } from './settings'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
@@ -20,5 +21,6 @@ export interface Membership {
   role: Role
   full_name: string
   client_id: string | null
-  companies: { id: string; name: string } | null
+  custom_role_id: string | null
+  companies: { id: string; name: string; settings: CompanySettings; company_roles: CompanyRole[] } | null
 }

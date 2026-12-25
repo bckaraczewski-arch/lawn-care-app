@@ -5,23 +5,27 @@ import Icon from '../components/Icon'
 import PortalInvite from '../components/PortalInvite'
 import JobDialog from '../components/JobDialog'
 import PlanForm from '../components/PlanForm'
-import { useAuth } from '../lib/auth'
+import { CustomAnswers, CustomInputs, saveAnswers, toAnswers, useCustomFields } from '../components/CustomFields'
+import { useCompany } from '../lib/company'
 import { formatDay, money, today } from '../lib/dates'
-import { isManager, isStaff } from '../lib/roles'
 import { supabase } from '../lib/supabase'
-import { FREQUENCY_LABEL, JOB_SELECT, STATUS_LABEL, type Client, type JobRow, type Plan, type Property } from '../lib/types'
+import { JOB_SELECT, type Client, type CustomField, type CustomValue, type JobRow, type Plan, type Property } from '../lib/types'
 import { useCompanyLookups } from '../lib/useCompanyData'
 
-type PropertyWithPlans = Property & { recurring_plans: Plan[] }
+type PropertyWithPlans = Property & { recurring_plans: Plan[]; custom_values: CustomValue[] }
+type ClientWithAnswers = Client & { custom_values: CustomValue[] }
 
 export default function ClientDetail() {
   const { id = '' } = useParams()
-  const { active } = useAuth()
-  const isOwner = isStaff(active?.role)
-  const showMoney = isManager(active?.role)
-  const companyId = active!.company_id
-  const { services, members, memberName } = useCompanyLookups()
-  const [client, setClient] = useState<Client | null>(null)
+  const { companyId, can, feature, showMoney, menuLabel, statusLabel, repeatLabel } = useCompany()
+  const canEdit = can('manage_clients')
+  const canBook = can('manage_schedule')
+  const recurring = feature('recurring')
+  const { services, members, teams, assigneeName } = useCompanyLookups()
+  const clientFields = useCustomFields('client')
+  const propertyFields = useCustomFields('property')
+  const [client, setClient] = useState<ClientWithAnswers | null>(null)
+  const [editingProperty, setEditingProperty] = useState<string | null>(null)
   const [properties, setProperties] = useState<PropertyWithPlans[]>([])
   const [jobs, setJobs] = useState<JobRow[]>([])
   const [editing, setEditing] = useState(false)
@@ -31,10 +35,10 @@ export default function ClientDetail() {
 
   const load = useCallback(async () => {
     const [c, p] = await Promise.all([
-      supabase.from('clients').select('*').eq('id', id).single(),
-      supabase.from('properties').select('*, recurring_plans(*)').eq('client_id', id).order('created_at'),
+      supabase.from('clients').select('*, custom_values(field_id, value)').eq('id', id).single(),
+      supabase.from('properties').select('*, recurring_plans(*), custom_values(field_id, value)').eq('client_id', id).order('created_at'),
     ])
-    setClient(c.data as Client)
+    setClient(c.data as ClientWithAnswers)
     const props = (p.data as PropertyWithPlans[]) ?? []
     setProperties(props)
     if (props.length) {
@@ -59,14 +63,14 @@ export default function ClientDetail() {
 
   return (
     <div className="page">
-      <Link to="/clients" className="back"><Icon name="chevronLeft" size={18} /> Clients</Link>
+      <Link to="/clients" className="back"><Icon name="chevronLeft" size={18} /> {menuLabel('clients')}</Link>
       {editing ? (
-        <ClientForm client={client} onDone={() => { setEditing(false); void load() }} />
+        <ClientForm client={client} fields={clientFields} onDone={() => { setEditing(false); void load() }} />
       ) : (
         <section className="hero">
           <div className="row spread">
             <h1>{client.name}</h1>
-            {isOwner && <button className="link" onClick={() => setEditing(true)}>Edit</button>}
+            {canEdit && <button className="link" onClick={() => setEditing(true)}>Edit</button>}
           </div>
           <div className="row">
             {client.phone && <a className="pill" href={`tel:${client.phone}`}>Call {client.phone}</a>}
@@ -74,28 +78,36 @@ export default function ClientDetail() {
             {client.email && <a className="pill" href={`mailto:${client.email}`}>{client.email}</a>}
           </div>
           {client.notes && <p style={{ margin: 0 }}>{client.notes}</p>}
-          {showMoney && <PortalInvite client={client} />}
+          <CustomAnswers fields={clientFields} answers={toAnswers(client.custom_values)} />
+          {can('invite_people') && <PortalInvite client={client} />}
         </section>
       )}
 
-      {properties.map((p) => (
+      {properties.map((p) => editingProperty === p.id ? (
+        <PropertyForm key={p.id} property={p} fields={propertyFields} companyId={companyId} clientId={client.id} onDone={() => { setEditingProperty(null); void load() }} />
+      ) : (
         <section className="card" key={p.id}>
-          <h2>{p.address}{p.city && `, ${p.city}`}</h2>
+          <div className="row spread nowrap">
+            <h2>{p.address}{p.city && `, ${p.city}`}</h2>
+            {canEdit && <button className="link" onClick={() => setEditingProperty(p.id)}>Edit</button>}
+          </div>
           <p className="muted small">
             <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([p.address, p.city, p.state, p.zip].filter(Boolean).join(' '))}`} target="_blank" rel="noreferrer">Map</a>
             {p.gate_code && <> · Gate code {p.gate_code}</>}
             {p.notes && <> · {p.notes}</>}
           </p>
+          <CustomAnswers fields={propertyFields} answers={toAnswers(p.custom_values)} />
+          {recurring && <>
           <h3>Recurring services</h3>
           {p.recurring_plans.filter((x) => x.active).length === 0 && <p className="muted small">None yet.</p>}
           <ul className="list">
             {p.recurring_plans.filter((x) => x.active).map((plan) => (
               <li key={plan.id}>
                 <span>
-                  <strong>{serviceName(plan.service_id)}</strong> · {FREQUENCY_LABEL[plan.frequency]}{showMoney && ` · ${money(plan.price)}`}
-                  <span className="muted small"> · {memberName(plan.crew_user_id)} · from {formatDay(plan.start_date)}</span>
+                  <strong>{serviceName(plan.service_id)}</strong> · {repeatLabel(plan)}{showMoney && ` · ${money(plan.price)}`}
+                  <span className="muted small"> · {assigneeName(plan)} · from {formatDay(plan.start_date)}</span>
                 </span>
-                {isOwner && (
+                {canBook && (
                   <span className="row">
                     <button className="link" onClick={() => setPlanFor({ propertyId: p.id, plan })}>Edit</button>
                     <button className="link danger" onClick={async () => {
@@ -107,6 +119,7 @@ export default function ClientDetail() {
               </li>
             ))}
           </ul>
+          </>}
           {planFor?.propertyId === p.id ? (
             <PlanForm
               key={planFor.plan?.id ?? 'new'}
@@ -114,13 +127,14 @@ export default function ClientDetail() {
               propertyId={p.id}
               services={services}
               members={members}
+              teams={teams}
               plan={planFor.plan}
               onDone={() => { setPlanFor(null); void load() }}
             />
           ) : (
-            isOwner && services.length > 0 && (
+            canBook && services.some((s) => s.active) && (
               <div className="row">
-                <button className="secondary" onClick={() => setPlanFor({ propertyId: p.id })}>Add recurring service</button>
+                {recurring && <button className="secondary" onClick={() => setPlanFor({ propertyId: p.id })}>Add recurring service</button>}
                 <button className="secondary" onClick={() => setJobDialog({ propertyId: p.id })}>Add one-time job</button>
               </div>
             )
@@ -128,8 +142,8 @@ export default function ClientDetail() {
         </section>
       ))}
 
-      {isOwner && (addingProperty ? (
-        <PropertyForm companyId={companyId} clientId={client.id} onDone={() => { setAddingProperty(false); void load() }} />
+      {canEdit && (addingProperty ? (
+        <PropertyForm fields={propertyFields} companyId={companyId} clientId={client.id} onDone={() => { setAddingProperty(false); void load() }} />
       ) : (
         <button className="secondary" onClick={() => setAddingProperty(true)}>Add another property</button>
       ))}
@@ -142,11 +156,11 @@ export default function ClientDetail() {
               <li key={j.id}>
                 <span>
                   {formatDay(j.scheduled_date)} · <strong>{j.services?.name}</strong>
-                  <span className="muted small"> · {j.properties?.address} · {memberName(j.crew_user_id)}</span>
+                  <span className="muted small"> · {j.properties?.address} · {assigneeName(j)}</span>
                 </span>
                 <span className="row">
-                  {j.status !== 'scheduled' && <span className={`badge status-${j.status}`}>{STATUS_LABEL[j.status]}</span>}
-                  {isOwner && <button className="link" onClick={() => setJobDialog({ job: j })}>Edit</button>}
+                  {j.status !== 'scheduled' && <span className={`badge status-${j.status}`}>{statusLabel(j.status)}</span>}
+                  {canBook && <button className="link" onClick={() => setJobDialog({ job: j })}>Edit</button>}
                 </span>
               </li>
             ))}
@@ -154,7 +168,7 @@ export default function ClientDetail() {
         )}
       </section>
 
-      {isOwner && <ClientMessages client={client} />}
+      {can('message_clients') && <ClientMessages client={client} />}
 
       {jobDialog && (
         <JobDialog
@@ -162,6 +176,7 @@ export default function ClientDetail() {
           defaults={{ property_id: jobDialog.propertyId, scheduled_date: today() }}
           services={services}
           members={members}
+          teams={teams}
           onClose={(changed) => { setJobDialog(null); if (changed) void load() }}
         />
       )}
@@ -169,8 +184,10 @@ export default function ClientDetail() {
   )
 }
 
-function ClientForm({ client, onDone }: { client: Client; onDone: () => void }) {
+function ClientForm({ client, fields, onDone }: { client: ClientWithAnswers; fields: CustomField[]; onDone: () => void }) {
   const navigate = useNavigate()
+  const { companyId } = useCompany()
+  const [answers, setAnswers] = useState(() => toAnswers(client.custom_values))
   const [form, setForm] = useState({
     name: client.name, phone: client.phone ?? '', email: client.email ?? '', notes: client.notes, sms_opt_in: client.sms_opt_in,
   })
@@ -182,7 +199,8 @@ function ClientForm({ client, onDone }: { client: Client; onDone: () => void }) 
     const { error } = await supabase.from('clients').update({
       name: form.name.trim(), phone: form.phone.trim() || null, email: form.email.trim() || null, notes: form.notes, sms_opt_in: form.sms_opt_in,
     }).eq('id', client.id)
-    if (error) setError(error.message)
+    const failed = error?.message ?? (fields.length ? await saveAnswers(companyId, 'client', client.id, fields, answers) : null)
+    if (failed) setError(failed)
     else onDone()
   }
 
@@ -199,6 +217,7 @@ function ClientForm({ client, onDone }: { client: Client; onDone: () => void }) 
         <label>Email<input type="email" value={form.email} onChange={set('email')} /></label>
       </div>
       <label>Notes<input value={form.notes} onChange={set('notes')} /></label>
+      <CustomInputs fields={fields} answers={answers} onChange={setAnswers} />
       <label className="check">
         <input type="checkbox" checked={form.sms_opt_in} onChange={(e) => setForm({ ...form, sms_opt_in: e.target.checked })} />
         Client agreed to receive text updates
@@ -213,21 +232,30 @@ function ClientForm({ client, onDone }: { client: Client; onDone: () => void }) 
   )
 }
 
-function PropertyForm({ companyId, clientId, onDone }: { companyId: string; clientId: string; onDone: () => void }) {
-  const [form, setForm] = useState({ address: '', city: '', state: '', zip: '', gate_code: '', notes: '' })
+interface PropertyFormProps { property?: PropertyWithPlans; fields: CustomField[]; companyId: string; clientId: string; onDone: () => void }
+
+function PropertyForm({ property, fields, companyId, clientId, onDone }: PropertyFormProps) {
+  const [form, setForm] = useState({
+    address: property?.address ?? '', city: property?.city ?? '', state: property?.state ?? '', zip: property?.zip ?? '',
+    gate_code: property?.gate_code ?? '', notes: property?.notes ?? '',
+  })
+  const [answers, setAnswers] = useState(() => toAnswers(property?.custom_values))
   const [error, setError] = useState<string | null>(null)
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value })
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    const { error } = await supabase.from('properties').insert({ ...form, company_id: companyId, client_id: clientId })
-    if (error) setError(error.message)
+    const res = property
+      ? await supabase.from('properties').update(form).eq('id', property.id).select('id').single()
+      : await supabase.from('properties').insert({ ...form, company_id: companyId, client_id: clientId }).select('id').single()
+    const failed = res.error?.message ?? (fields.length ? await saveAnswers(companyId, 'property', res.data!.id, fields, answers) : null)
+    if (failed && (res.error || property)) setError(failed)
     else onDone()
   }
 
   return (
     <form className="card form" onSubmit={submit}>
-      <h2>New property</h2>
+      <h2>{property ? 'Edit property' : 'New property'}</h2>
       <label>Address<input required value={form.address} onChange={set('address')} /></label>
       <div className="grid3">
         <label>City<input value={form.city} onChange={set('city')} /></label>
@@ -238,6 +266,7 @@ function PropertyForm({ companyId, clientId, onDone }: { companyId: string; clie
         <label>Gate code<input value={form.gate_code} onChange={set('gate_code')} /></label>
         <label>Notes<input value={form.notes} onChange={set('notes')} placeholder="Dog in backyard" /></label>
       </div>
+      <CustomInputs fields={fields} answers={answers} onChange={setAnswers} />
       {error && <p className="error">{error}</p>}
       <div className="row">
         <button className="accent">Save property</button>

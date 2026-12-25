@@ -1,7 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie'
 import { addDays, today } from './dates'
 import { supabase } from './supabase'
-import { JOB_SELECT, type JobRow } from './types'
+import { CREW_JOB_SELECT, type CrewJobRow, type JobRow } from './types'
 
 /**
  * Crew offline store.
@@ -31,7 +31,7 @@ export interface PendingPhoto {
   lastError?: string
 }
 
-export interface CachedJob extends JobRow {
+export interface CachedJob extends CrewJobRow {
   ownerUserId: string
 }
 
@@ -51,18 +51,21 @@ class OfflineDB extends Dexie {
 
 export const db = new OfflineDB()
 
-/** Pull the crew member's jobs for today and tomorrow into the phone. Local unsent edits win. */
+/** Pull the crew member's jobs (their own and their teams') for today and tomorrow into the phone. Local unsent edits win. */
 export async function refreshCrewJobs(userId: string, companyId: string) {
+  const teams = await supabase.from('team_members').select('team_id').eq('company_id', companyId).eq('user_id', userId)
+  if (teams.error) throw teams.error
+  const teamIds = teams.data.map((t) => t.team_id as string)
   const { data, error } = await supabase
     .from('jobs')
-    .select(JOB_SELECT)
+    .select(CREW_JOB_SELECT)
     .eq('company_id', companyId)
-    .eq('crew_user_id', userId)
+    .or([`crew_user_id.eq.${userId}`, ...(teamIds.length ? [`team_id.in.(${teamIds.join(',')})`] : [])].join(','))
     .gte('scheduled_date', today())
     .lte('scheduled_date', addDays(today(), 1))
     .neq('status', 'canceled')
   if (error) throw error
-  const rows = (data as JobRow[]) ?? []
+  const rows = (data as unknown as CrewJobRow[]) ?? []
   await db.transaction('rw', db.jobs, db.outbox, async () => {
     const pending = await db.outbox.toArray()
     const merged = rows.map((r) => {

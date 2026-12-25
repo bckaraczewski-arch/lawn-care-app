@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useAuth } from '../lib/auth'
+import { useCompany } from '../lib/company'
 import Icon from './Icon'
 import { KIND_LABEL, smsHref, type MessageRow } from '../lib/messages'
 import { supabase } from '../lib/supabase'
@@ -15,7 +15,10 @@ const STATUS_TEXT: Record<MessageRow['status'], string> = {
 
 /** Message history for one client, plus a quick text box (opens the owner's own texting app). */
 export default function ClientMessages({ client }: { client: Client }) {
-  const { active } = useAuth()
+  const { companyId, feature, settings, name: company } = useCompany()
+  const portal = feature('messages')
+  const quick = settings.quick_replies ?? []
+  const fill = (body: string) => body.replaceAll('{client}', client.name.split(' ')[0]).replaceAll('{company}', company)
   const [messages, setMessages] = useState<MessageRow[]>([])
   const [draft, setDraft] = useState('')
   const [reply, setReply] = useState('')
@@ -23,7 +26,7 @@ export default function ClientMessages({ client }: { client: Client }) {
   async function sendPortal() {
     if (!reply.trim()) return
     await supabase.from('messages').insert({
-      company_id: active!.company_id, client_id: client.id, kind: 'custom', channel: 'portal', direction: 'out',
+      company_id: companyId, client_id: client.id, kind: 'custom', channel: 'portal', direction: 'out',
       to_address: 'portal', body: reply.trim(), status: 'sent', sent_at: new Date().toISOString(),
     })
     setReply('')
@@ -51,7 +54,7 @@ export default function ClientMessages({ client }: { client: Client }) {
   async function logText() {
     if (!client.phone || !draft.trim()) return
     await supabase.from('messages').insert({
-      company_id: active!.company_id, client_id: client.id, kind: 'custom', channel: 'sms',
+      company_id: companyId, client_id: client.id, kind: 'custom', channel: 'sms',
       to_address: client.phone, body: draft.trim(), status: 'sent_from_phone',
     })
     setDraft('')
@@ -61,6 +64,16 @@ export default function ClientMessages({ client }: { client: Client }) {
   return (
     <section className="card form">
       <h2>Messages</h2>
+      {quick.length > 0 && (client.phone || portal) && (
+        <select value="" aria-label="Use a saved reply" onChange={(e) => {
+          const body = fill(quick[Number(e.target.value)].body)
+          if (client.phone) setDraft(body)
+          if (portal) setReply(body)
+        }}>
+          <option value="" disabled>Use a saved reply…</option>
+          {quick.map((q, i) => <option key={i} value={i}>{q.name}</option>)}
+        </select>
+      )}
       {client.phone ? (
         <div className="row">
           <input placeholder={`Text ${client.name.split(' ')[0]}…`} value={draft} onChange={(e) => setDraft(e.target.value)} />
@@ -71,10 +84,10 @@ export default function ClientMessages({ client }: { client: Client }) {
       ) : (
         <p className="muted small">Add a phone number to text this client.</p>
       )}
-      <form className="row" onSubmit={(e) => { e.preventDefault(); void sendPortal() }}>
+      {portal && <form className="row" onSubmit={(e) => { e.preventDefault(); void sendPortal() }}>
         <input placeholder="Reply in the client portal…" value={reply} onChange={(e) => setReply(e.target.value)} />
         <button className="secondary" disabled={!reply.trim()}><Icon name="send" size={16} /> Send</button>
-      </form>
+      </form>}
       {!client.email && <p className="muted small">Add an email address to send automatic reminders and job-complete emails.</p>}
       {messages.length === 0 ? (
         <p className="muted small">No messages yet.</p>

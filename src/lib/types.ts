@@ -1,4 +1,4 @@
-export type Frequency = 'weekly' | 'biweekly' | 'every4weeks' | 'monthly'
+export type Frequency = 'weekly' | 'biweekly' | 'every4weeks' | 'monthly' | 'custom'
 export type JobStatus = 'scheduled' | 'in_progress' | 'done' | 'skipped' | 'canceled'
 
 export interface Client {
@@ -30,14 +30,44 @@ export interface Service {
   default_price: number
   default_minutes: number
   active: boolean
+  description: string
+  color: string | null
+  sort_order: number
+  client_visible: boolean
 }
+
+export interface Team {
+  id: string
+  name: string
+  color: string
+  team_members: { user_id: string }[]
+}
+
+/** Who does the work: one person, one team, or nobody yet. */
+export interface Assignee {
+  crew_user_id: string | null
+  team_id: string | null
+}
+
+export interface CustomField {
+  id: string
+  entity: 'client' | 'property' | 'job'
+  label: string
+  kind: 'text' | 'number' | 'date' | 'choice' | 'yesno'
+  options: string[]
+  crew_can_see: boolean
+  sort_order: number
+}
+export interface CustomValue { field_id: string; value: string }
 
 export interface Plan {
   id: string
   property_id: string
   service_id: string
   crew_user_id: string | null
+  team_id: string | null
   frequency: Frequency
+  interval_days: number | null
   start_date: string
   end_date: string | null
   price: number
@@ -54,6 +84,7 @@ export interface Job {
   scheduled_date: string
   route_order: number
   crew_user_id: string | null
+  team_id: string | null
   status: JobStatus
   price: number
   notes: string
@@ -64,20 +95,35 @@ export interface Job {
 
 /** A job with the joined rows the screens show. */
 export interface JobRow extends Job {
-  services: { name: string } | null
+  services: { name: string; color: string | null } | null
   properties: (Pick<Property, 'address' | 'city' | 'gate_code' | 'notes'> & { clients: Pick<Client, 'id' | 'name' | 'phone'> | null }) | null
 }
 
 export const JOB_SELECT =
-  '*, services(name), properties(address, city, gate_code, notes, clients(id, name, phone))'
+  '*, services(name, color), properties(address, city, gate_code, notes, clients(id, name, phone))'
+
+/** Answers to the owner's custom fields, as shown on a crew member's stop. */
+export interface NamedAnswer { value: string; custom_fields: { label: string } | null }
+export type CrewJobRow = JobRow & {
+  teams: { name: string } | null
+  custom_values?: NamedAnswer[]
+  properties: (NonNullable<JobRow['properties']> & {
+    custom_values?: NamedAnswer[]
+    clients: (NonNullable<NonNullable<JobRow['properties']>['clients']> & { custom_values?: NamedAnswer[] }) | null
+  }) | null
+}
+const ANSWERS = 'custom_values(value, custom_fields(label))'
+export const CREW_JOB_SELECT =
+  `*, services(name, color), teams(name), ${ANSWERS}, properties(address, city, gate_code, notes, ${ANSWERS}, clients(id, name, phone, ${ANSWERS}))`
 
 export interface Member {
   user_id: string
   full_name: string
   role: import('./supabase').Role
+  custom_role_id: string | null
 }
 
-export const FREQUENCY_LABEL: Record<Frequency, string> = {
+export const FREQUENCY_LABEL: Record<Exclude<Frequency, 'custom'>, string> = {
   weekly: 'Every week',
   biweekly: 'Every 2 weeks',
   every4weeks: 'Every 4 weeks',
