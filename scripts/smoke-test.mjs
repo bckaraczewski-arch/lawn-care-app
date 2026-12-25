@@ -126,6 +126,25 @@ check('receptionist sees the request', rReq?.length === 1, `${rReq?.length}`)
 const { data: cReq } = await C.sb.from('service_requests').select('id')
 check('crew cannot see requests', cReq?.length === 0)
 
+// Owner customization
+const { data: roles } = await A.sb.from('company_roles').select('id, base').eq('company_id', acme)
+check('built-in roles seeded', roles?.length === 5, `${roles?.length}`)
+const { error: e30 } = await A.sb.rpc('update_company_settings', { cid: acme, patch: { accent: '#3B9EFF' } })
+check('owner changes app settings', !e30, e30?.message)
+const { error: e31 } = await S.sb.rpc('update_company_settings', { cid: acme, patch: { accent: '#000000' } })
+check('secretary blocked from app settings', !!e31)
+const { data: team, error: e32 } = await A.sb.from('teams').insert({ company_id: acme, name: 'North' }).select('id').single()
+check('owner creates a team', !e32, e32?.message)
+await A.sb.from('team_members').insert({ company_id: acme, team_id: team?.id, user_id: C.id })
+const { data: tjob } = await A.sb.from('jobs').insert({ company_id: acme, property_id: pr?.id, service_id: mow?.id, scheduled_date: today, team_id: team?.id, price: 45 }).select('id').single()
+const { data: cTeam } = await C.sb.from('jobs').select('id').eq('id', tjob?.id)
+check('team member sees the team job', cTeam?.length === 1)
+const { error: e33 } = await C.sb.from('memberships').update({ role: 'owner' }).eq('user_id', C.id)
+check('crew blocked from promoting themselves', !!e33)
+await A.sb.from('company_roles').update({ permissions: { change_prices: false } }).eq('company_id', acme).eq('base', 'secretary').eq('builtin', true)
+const { error: e34 } = await S.sb.from('jobs').update({ price: 1 }).eq('id', rjob?.id)
+check('turning off a permission takes effect', !!e34)
+
 // Leave nothing queued to send to fake addresses.
 await A.sb.from('messages').update({ status: 'skipped' }).eq('company_id', acme).eq('status', 'queued')
 

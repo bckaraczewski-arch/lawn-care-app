@@ -15,6 +15,9 @@
     <script>
       try {
         if (sessionStorage.getItem('introPlayed') && !/[?&]intro\b/.test(location.search)) document.documentElement.className = 'no-intro'
+        // The company's own color, saved the last time the app was open (src/lib/theme.ts).
+        var accent = localStorage.getItem('accent')
+        if (/^#[0-9a-f]{6}$/i.test(accent)) document.documentElement.style.setProperty('--brand', accent)
       } catch (e) { /* storage blocked: play it */ }
     </script>
     <style>
@@ -25,7 +28,7 @@
       #splash i { flex: 1; position: relative; overflow: hidden; background: #000; margin-right: -1px; }
       #splash i:nth-child(even) { rotate: 180deg; }
       /* The stripe hangs off both ends of the screen by enough to hide the mower parked there. */
-      #splash b { position: absolute; inset: calc(var(--w) * -.76) 0 calc(var(--w) * -.8); background: #1b1b1d; border: solid #ff4d00; border-width: 4px 0;
+      #splash b { position: absolute; inset: calc(var(--w) * -.76) 0 calc(var(--w) * -.8); background: #1b1b1d; border: solid var(--brand, #ff4d00); border-width: 4px 0;
         animation: mow 1.2s calc(var(--n) * .07s) var(--drive) both; }
       #splash i:nth-child(even) b { background: #0e0e0f; }
       /* One mower leads the stripe in, the other cuts it away again. The orange line follows right behind each. */
@@ -35,7 +38,7 @@
       #splash i:nth-child(1) { --n: 0 } #splash i:nth-child(2) { --n: 1 } #splash i:nth-child(3) { --n: 2 } #splash i:nth-child(4) { --n: 3 }
       #splash i:nth-child(5) { --n: 4 } #splash i:nth-child(6) { --n: 5 } #splash i:nth-child(7) { --n: 6 } #splash i:nth-child(8) { --n: 7 }
       @media (max-width: 699px) { #splash { --w: calc(100vw / 6); } #splash i:nth-child(n + 7) { display: none; } }
-      #splash .logo { position: absolute; inset: 0; margin: auto; width: 104px; height: 104px; border-radius: 50%; background: #ff4d00;
+      #splash .logo { position: absolute; inset: 0; margin: auto; width: 104px; height: 104px; border-radius: 50%; background: var(--brand, #ff4d00);
         animation: seed .6s .3s cubic-bezier(.3, 1.4, .5, 1) both; }
       #splash .logo path { stroke-dasharray: 1; animation: grow .6s calc(.7s + var(--n) * .1s) cubic-bezier(.3, .7, .3, 1) both; }
       @keyframes mow { from { transform: translateY(100%); } }
@@ -69,11 +72,11 @@
         <path d="M19 66H41" stroke="#8b8b93" stroke-width="2" />
         <path d="M17 91H43" stroke="#fff" stroke-width="5" stroke-linecap="round" />
         <path d="M6 12v9M54 12v9M5.5 36v11M54.5 36v11" stroke="#55555d" stroke-width="7" stroke-linecap="round" />
-        <path d="M10 17C10 6 18 2 30 2S50 6 50 17V43Q50 50 43 50H17Q10 50 10 43Z" fill="#ff4d00" />
+        <path d="M10 17C10 6 18 2 30 2S50 6 50 17V43Q50 50 43 50H17Q10 50 10 43Z" style="fill: var(--brand, #ff4d00)" />
         <path d="M14 18C14 9 20 6 30 6S46 9 46 18" stroke="#ff8a55" stroke-width="1.8" stroke-linecap="round" fill="none" />
         <rect x="18" y="14" width="24" height="29" rx="8" fill="#17171a" />
         <circle cx="30" cy="25" r="8" fill="#fff" /><circle cx="30" cy="25" r="3" fill="#17171a" />
-        <path d="M24 38H36" stroke="#ff4d00" stroke-width="2.4" stroke-linecap="round" />
+        <path d="M24 38H36" style="stroke: var(--brand, #ff4d00)" stroke-width="2.4" stroke-linecap="round" />
       </symbol></svg>
       <svg class="logo" viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round">
         <path style="--n: 0" pathLength="1" d="M27 46c0-9-3-15-9-19" />

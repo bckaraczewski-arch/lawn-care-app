@@ -5,7 +5,9 @@ import Layout from './components/Layout'
 import Ready from './components/Ready'
 import { AuthProvider, useAuth } from './lib/auth'
 import { DEMO_MODE, savedDemoRole, signInAsDemo } from './lib/demo'
-import { supabaseConfigured, type Role } from './lib/supabase'
+import { useCompany } from './lib/company'
+import type { Permission } from './lib/permissions'
+import { supabaseConfigured } from './lib/supabase'
 import AcceptInvite from './pages/AcceptInvite'
 import ClientDetail from './pages/ClientDetail'
 import Clients from './pages/Clients'
@@ -13,7 +15,7 @@ import Home from './pages/Home'
 import { PortalMessages, PortalRequest, PortalVisits } from './pages/Portal'
 import Requests from './pages/Requests'
 import Schedule from './pages/Schedule'
-import Settings from './pages/Settings'
+import Settings from './pages/settings/Settings'
 import SignIn from './pages/SignIn'
 import SignUp from './pages/SignUp'
 import Team from './pages/Team'
@@ -80,13 +82,20 @@ function RequireCompany({ children }: { children: ReactNode }) {
   return children
 }
 
-function RequireRole({ roles, children }: { roles: Role[]; children: ReactNode }) {
-  const { active } = useAuth()
-  return active && roles.includes(active.role) ? children : <Navigate to="/" replace />
+/** Opens the page only for people allowed to do at least one of these things. */
+function Allow({ any, children }: { any: Permission[]; children: ReactNode }) {
+  const { can } = useCompany()
+  return any.some(can) ? children : <Navigate to="/" replace />
 }
 
-const STAFF: Role[] = ['owner', 'secretary', 'receptionist']
-const WORKERS: Role[] = [...STAFF, 'crew']
+function Inbox() {
+  const { readsRequests, readsMessages } = useCompany()
+  return readsRequests || readsMessages ? <Requests /> : <Navigate to="/" replace />
+}
+
+function ClientOnly({ children }: { children: ReactNode }) {
+  return useCompany().role === 'client' ? children : <Navigate to="/" replace />
+}
 
 function SetupNotice() {
   return (
@@ -111,15 +120,15 @@ export default function App() {
           <Route path="/invite/:token" element={<AcceptInvite />} />
           <Route element={<RequireCompany><Layout /></RequireCompany>}>
             <Route index element={<Home />} />
-            <Route path="schedule" element={<RequireRole roles={STAFF}><Schedule /></RequireRole>} />
-            <Route path="requests" element={<RequireRole roles={STAFF}><Requests /></RequireRole>} />
-            <Route path="clients" element={<RequireRole roles={WORKERS}><Clients /></RequireRole>} />
-            <Route path="clients/:id" element={<RequireRole roles={WORKERS}><ClientDetail /></RequireRole>} />
-            <Route path="team" element={<RequireRole roles={WORKERS}><Team /></RequireRole>} />
-            <Route path="settings" element={<RequireRole roles={['owner']}><Settings /></RequireRole>} />
-            <Route path="visits" element={<RequireRole roles={['client']}><PortalVisits /></RequireRole>} />
-            <Route path="messages" element={<RequireRole roles={['client']}><PortalMessages /></RequireRole>} />
-            <Route path="request" element={<RequireRole roles={['client']}><PortalRequest /></RequireRole>} />
+            <Route path="schedule" element={<Allow any={['view_schedule']}><Schedule /></Allow>} />
+            <Route path="requests" element={<Inbox />} />
+            <Route path="clients" element={<Allow any={['view_clients']}><Clients /></Allow>} />
+            <Route path="clients/:id" element={<Allow any={['view_clients']}><ClientDetail /></Allow>} />
+            <Route path="team" element={<Allow any={['view_team']}><Team /></Allow>} />
+            <Route path="settings/:section?" element={<Settings />} />
+            <Route path="visits" element={<ClientOnly><PortalVisits /></ClientOnly>} />
+            <Route path="messages" element={<Allow any={['portal_messages']}><PortalMessages /></Allow>} />
+            <Route path="request" element={<Allow any={['portal_requests']}><PortalRequest /></Allow>} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

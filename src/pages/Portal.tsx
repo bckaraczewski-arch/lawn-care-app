@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Fragment, useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Icon from '../components/Icon'
 import JobPhotos from '../components/JobPhotos'
 import { useAuth } from '../lib/auth'
+import { useCompany } from '../lib/company'
 import { formatDay, today } from '../lib/dates'
 import { REQUEST_LABEL, type RequestKind, type ServiceRequest } from '../lib/requests'
 import { supabase } from '../lib/supabase'
-import { STATUS_LABEL, type Service } from '../lib/types'
+import { homeSections } from '../lib/settings'
+import type { Service } from '../lib/types'
 
 interface PortalJob {
   id: string
@@ -49,16 +51,15 @@ function usePortal() {
 
 export function PortalHome() {
   const { active } = useAuth()
+  const { can, settings } = useCompany()
   const { upcoming, past, jobs, companyName } = usePortal()
   const next = upcoming[0]
   const last = past[0]
   const firstName = active?.full_name.split(' ')[0]
 
-  return (
-    <div className="page">
-      <div className="page-head desk-only">
-        <div><p className="eyebrow">{companyName}</p><h1>Hi{firstName ? `, ${firstName}` : ''}</h1></div>
-      </div>
+  // The owner decides which of these show, and in what order.
+  const sections: Record<string, ReactNode> = {
+    next: (
       <section className="hero">
         {jobs === null ? <span className="label">Loading…</span> : next ? (
           <div>
@@ -68,22 +69,21 @@ export function PortalHome() {
           </div>
         ) : <span className="figure words">No visits booked</span>}
         <div className="hero-actions">
-          {next
+          {can('portal_requests') && (next
             ? <Link className="pill" to={`/request?kind=reschedule&job=${next.id}`}><span className="disc"><Icon name="calendar" size={14} strokeWidth={2.25} /></span> Reschedule</Link>
-            : <Link className="pill" to="/request"><span className="disc"><Icon name="plus" size={16} strokeWidth={2.5} /></span> Request</Link>}
-          <Link className="pill" to="/messages"><span className="disc"><Icon name="message" size={14} strokeWidth={2.25} /></span> Message us</Link>
+            : <Link className="pill" to="/request"><span className="disc"><Icon name="plus" size={16} strokeWidth={2.5} /></span> Request</Link>)}
+          {can('portal_messages') && <Link className="pill" to="/messages"><span className="disc"><Icon name="message" size={14} strokeWidth={2.25} /></span> Message us</Link>}
         </div>
       </section>
-
-      {last && (
+    ),
+    last: last && (
         <section className="card form">
           <div className="row spread"><h2>Last visit</h2><span className="badge status-done">Done</span></div>
           <p className="muted small">{last.services?.name} on {formatDay(last.scheduled_date, { weekday: 'long', month: 'short', day: 'numeric' })}, {last.properties?.address}</p>
-          <JobPhotos jobId={last.id} />
+          {can('portal_photos') && <JobPhotos jobId={last.id} />}
         </section>
-      )}
-
-      {upcoming.length > 1 && (
+      ),
+    upcoming: upcoming.length > 1 && (
         <section className="card">
           <div className="row spread"><h2>Coming up</h2><Link to="/visits" className="small">All visits</Link></div>
           <ul className="list">
@@ -92,12 +92,21 @@ export function PortalHome() {
             ))}
           </ul>
         </section>
-      )}
+      ),
+  }
+
+  return (
+    <div className="page">
+      <div className="page-head desk-only">
+        <div><p className="eyebrow">{companyName}</p><h1>Hi{firstName ? `, ${firstName}` : ''}</h1></div>
+      </div>
+      {homeSections(settings, 'portal').map((id) => <Fragment key={id}>{sections[id]}</Fragment>)}
     </div>
   )
 }
 
 export function PortalVisits() {
+  const { can, statusLabel } = useCompany()
   const { upcoming, past, jobs } = usePortal()
   const navigate = useNavigate()
   const [open, setOpen] = useState<string | null>(null)
@@ -116,7 +125,7 @@ export function PortalVisits() {
                   <span className="muted small"> · {j.properties?.address}</span>
                   {j.status === 'in_progress' && <span className="badge status-in_progress">On site now</span>}
                 </span>
-                <button className="link" onClick={() => navigate(`/request?kind=reschedule&job=${j.id}`)}>Change</button>
+                {can('portal_requests') && <button className="link" onClick={() => navigate(`/request?kind=reschedule&job=${j.id}`)}>Change</button>}
               </li>
             ))}
           </ul>
@@ -130,9 +139,9 @@ export function PortalVisits() {
               <li key={j.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)' }}>
                 <button className="link" style={{ justifyContent: 'space-between', width: '100%', color: 'var(--text)' }} onClick={() => setOpen(open === j.id ? null : j.id)} aria-expanded={open === j.id}>
                   <span>{formatDay(j.scheduled_date)} · <strong>{j.services?.name}</strong></span>
-                  <span className="badge status-done">{STATUS_LABEL[j.status]}</span>
+                  <span className="badge status-done">{statusLabel(j.status)}</span>
                 </button>
-                {open === j.id && <JobPhotos jobId={j.id} />}
+                {open === j.id && can('portal_photos') && <JobPhotos jobId={j.id} />}
               </li>
             ))}
           </ul>
@@ -207,7 +216,7 @@ export function PortalRequest() {
 
   const loadMine = useCallback(async () => {
     const [s, r] = await Promise.all([
-      supabase.from('services').select('*').eq('company_id', companyId).eq('active', true).order('name'),
+      supabase.from('services').select('*').eq('company_id', companyId).eq('active', true).eq('client_visible', true).order('sort_order').order('name'),
       supabase.from('service_requests').select('*').eq('client_id', clientId).order('created_at', { ascending: false }).limit(10),
     ])
     setServices((s.data as Service[]) ?? [])
@@ -219,6 +228,7 @@ export function PortalRequest() {
   }, [loadMine])
 
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value })
+  const about = services.find((s) => s.id === form.service_id)?.description
   const needsVisit = kind === 'reschedule' || kind === 'skip'
 
   async function submit(e: FormEvent) {
@@ -258,6 +268,7 @@ export function PortalRequest() {
               <option value="">Choose a service</option>
               {services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
+            {about && <span className="muted small">{about}</span>}
           </label>
         )}
         {needsVisit && (

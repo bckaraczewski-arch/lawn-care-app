@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { db, flush } from './offline'
 import { supabase, type Membership } from './supabase'
+import { applyTheme } from './theme'
 
 const ACTIVE_KEY = 'activeCompanyId'
 const PENDING_COMPANY_KEY = 'pendingCompany'
@@ -54,7 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await createPendingCompany()
     const { data, error } = await supabase
       .from('memberships')
-      .select('company_id, role, full_name, client_id, companies(id, name)')
+      .select('company_id, role, full_name, client_id, custom_role_id, companies(id, name, settings, company_roles(id, name, base, builtin, permissions))')
       .eq('user_id', s.user.id)
       .order('created_at')
     if (seq !== loadSeq.current) return
@@ -77,6 +78,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [loadMemberships])
 
   const active = memberships.find((m) => m.company_id === activeId) ?? memberships[0] ?? null
+
+  // The company's own colors and name apply as soon as they are known.
+  const settings = active?.companies?.settings
+  const appName = settings?.app_name
+  const accent = settings?.accent
+  const known = Boolean(settings)
+  useEffect(() => {
+    if (known) applyTheme(accent, appName)
+  }, [known, accent, appName])
 
   const value: AuthState = {
     loading: loading || (session !== null && loadedFor !== session.user.id),

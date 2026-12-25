@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import Icon from '../components/Icon'
 import JobDialog from '../components/JobDialog'
 import { useAuth } from '../lib/auth'
+import { useCompany } from '../lib/company'
 import { formatDay, today } from '../lib/dates'
 import { REQUEST_LABEL, type RequestStatus, type ServiceRequest } from '../lib/requests'
 import { supabase } from '../lib/supabase'
@@ -18,9 +19,9 @@ interface InMessage { id: string; client_id: string; body: string; created_at: s
 
 /** Staff inbox: service requests and messages clients send from their portal. */
 export default function Requests() {
-  const { active, session } = useAuth()
-  const companyId = active!.company_id
-  const { services, members } = useCompanyLookups()
+  const { session } = useAuth()
+  const { companyId, can, menuLabel, readsRequests: showRequests, readsMessages: showMessages } = useCompany()
+  const { services, members, teams } = useCompanyLookups()
   const [tab, setTab] = useState<RequestStatus>('open')
   const [requests, setRequests] = useState<RequestRow[]>([])
   const [inbox, setInbox] = useState<InMessage[]>([])
@@ -55,10 +56,11 @@ export default function Requests() {
       <div className="page-head">
         <div>
           <p className="eyebrow">From the client portal</p>
-          <h1>Requests</h1>
+          <h1>{menuLabel('requests')}</h1>
         </div>
       </div>
 
+      {showRequests && <>
       <div className="tabs" style={{ maxWidth: 420 }}>
         {(['open', 'done', 'declined'] as RequestStatus[]).map((t) => (
           <button key={t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>
@@ -85,15 +87,16 @@ export default function Requests() {
           </div>
           {tab === 'open' && (
             <div className="row">
-              {r.property_id && <button onClick={() => setBooking(r)}><Icon name="calendar" size={18} /> Book it</button>}
+              {r.property_id && can('manage_schedule') && <button onClick={() => setBooking(r)}><Icon name="calendar" size={18} /> Book it</button>}
               <button className="secondary" onClick={() => setStatus(r, 'done')}><Icon name="check" size={18} /> Mark handled</button>
               <button className="link danger" onClick={() => setStatus(r, 'declined')}>Decline</button>
             </div>
           )}
         </section>
       ))}
+      </>}
 
-      <section className="card">
+      {showMessages && <section className="card">
         <div className="row spread"><h2>Client messages</h2>{unread > 0 && <span className="badge msg-queued">{unread} new</span>}</div>
         {inbox.length === 0 ? <p className="muted small" style={{ marginTop: '0.5rem' }}>No messages from clients yet.</p> : (
           <ul className="list">
@@ -109,13 +112,14 @@ export default function Requests() {
             ))}
           </ul>
         )}
-      </section>
+      </section>}
 
       {booking && (
         <JobDialog
-          defaults={{ property_id: booking.property_id ?? undefined, scheduled_date: booking.preferred_date ?? today() }}
+          defaults={{ property_id: booking.property_id ?? undefined, scheduled_date: booking.preferred_date ?? today(), service_id: booking.service_id ?? undefined }}
           services={services}
           members={members}
+          teams={teams}
           onClose={async (changed) => {
             const r = booking
             setBooking(null)

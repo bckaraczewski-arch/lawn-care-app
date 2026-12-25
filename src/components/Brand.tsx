@@ -1,3 +1,4 @@
+import { useAuth } from '../lib/auth'
 import { APP_NAME } from '../lib/brand'
 
 /** Three blades of grass, the same mark as the app icon and the opening animation. */
@@ -11,6 +12,13 @@ export function BrandMark({ size = 32 }: { size?: number }) {
   )
 }
 
+/** The app's name and mark, or the company's own once an owner has set them. */
 export default function Brand() {
-  return <div className="brand"><BrandMark />{APP_NAME}</div>
+  const settings = useAuth().active?.companies?.settings
+  return (
+    <div className="brand">
+      {settings?.logo?.startsWith('data:image/') ? <img className="brand-logo" src={settings.logo} alt="" /> : <BrandMark />}
+      {settings?.app_name || APP_NAME}
+    </div>
+  )
 }

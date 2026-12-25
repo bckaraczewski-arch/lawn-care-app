@@ -8,6 +8,12 @@ It is an installable PWA built with React, Vite and TypeScript, with Supabase (P
 
 All companies share one database. Every business table carries a `company_id`, and Postgres row-level security refuses any read or write outside the companies the signed-in user belongs to. Companies and memberships are only created through the `create_company` and `accept_invite` functions, so nobody can add themselves to another company. See `supabase/migrations/` and the isolation test in `supabase/tests/`.
 
+## What owners can customize
+
+Owners shape their own company under **Settings**: business details, services, teams, roles and permissions (including roles they make up), app name, logo and color, which features are on, home screen sections, menu and status wording, custom fields on clients, properties and jobs, repeat schedules, skip reasons, reminder timing, templates and saved replies.
+
+Permissions live in `company_roles` and are enforced by `has_perm()` in the database policies; `src/lib/permissions.ts` mirrors the same names and defaults for the screens. Two are screen-only: "See prices and earnings" and "Open the team page". Look-and-feel choices live in `companies.settings`.
+
 ## Set up
 
 1. Create a free project at [supabase.com](https://supabase.com).
@@ -44,7 +50,7 @@ Every push to `main` builds and deploys to GitHub Pages: https://bckaraczewski-a
 | `npm run build` | Type check and production build (includes the service worker) |
 | `npm run lint` | Lint |
 | `node --env-file=.env.local scripts/smoke-test.mjs` | End-to-end check against your real Supabase project (needs Confirm email off; creates test companies) |
-| `scripts/test-db.sh` | Applies migrations to a throwaway Postgres and runs the database tests (company isolation, crew limits, recurring jobs) |
+| `scripts/test-db.sh` | Applies migrations to a throwaway Postgres and runs the database tests (company isolation, crew limits, recurring jobs, roles, customization) |
 
 ## Roadmap
 
