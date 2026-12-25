@@ -75,7 +75,7 @@ export default function ClientDetail() {
           </div>
           <div className="row">
             {client.phone && <a className="pill" href={`tel:${client.phone}`}>Call {client.phone}</a>}
-            {client.phone && <a className="pill" href={`sms:${client.phone}`}>Text</a>}
+            {client.phone && client.sms_opt_in && <a className="pill" href={`sms:${client.phone}`}>Text</a>}
             {client.email && <a className="pill" href={`mailto:${client.email}`}>{client.email}</a>}
           </div>
           {client.notes && <p style={{ margin: 0 }}>{client.notes}</p>}

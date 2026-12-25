@@ -44,12 +44,12 @@ export default function AcceptInvite() {
             ? await supabase.auth.signUp({
                 email: form.email,
                 password: form.password,
-                options: { data: { full_name: form.fullName } },
+                options: { data: { full_name: form.fullName }, emailRedirectTo: `${window.location.origin}${import.meta.env.BASE_URL}invite/${token}` },
               })
             : await supabase.auth.signInWithPassword({ email: form.email, password: form.password })
         if (res.error) throw res.error
         if (!res.data.session) {
-          setError('Confirm your email from the link we sent, then open this invite link again.')
+          setError('Almost done. Open the link we just emailed you and it brings you back here to join.')
           return
         }
       }

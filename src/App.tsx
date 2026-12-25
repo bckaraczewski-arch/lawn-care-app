@@ -116,7 +116,8 @@ export default function App() {
   if (!supabaseConfigured) return <SetupNotice />
   return (
     <AuthProvider>
-      <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+      {/* Keep the closing slash: without it the home address falls outside the offline copy. */}
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
         <Routes>
           <Route path="/signin" element={DEMO_MODE ? <Navigate to="/" replace /> : <SignIn />} />
           <Route path="/signup" element={<SignUp />} />

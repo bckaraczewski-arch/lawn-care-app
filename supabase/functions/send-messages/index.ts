@@ -10,9 +10,18 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const BATCH = 50
 const MAX_ATTEMPTS = 5
+/** Older than this, a reminder or "job done" note is out of date and would only confuse the client. */
+const MAX_AGE_HOURS = 24
+
+/** `"Smith & Sons, Inc." <updates@example.com>`: the company's name on the shared sending address. */
+function sender(from: string, company: string | undefined) {
+  const address = from.match(/<([^>]+)>/)?.[1] ?? from.trim()
+  return company ? `"${company.replace(/["\\\r\n]/g, '')}" <${address}>` : from
+}
 
 Deno.serve(async (req) => {
-  if (req.headers.get('Authorization') !== `Bearer ${Deno.env.get('CRON_SECRET')}`) {
+  const secret = Deno.env.get('CRON_SECRET')
+  if (!secret || req.headers.get('Authorization') !== `Bearer ${secret}`) {
     return new Response('unauthorized', { status: 401 })
   }
   const resendKey = Deno.env.get('RESEND_API_KEY')
@@ -23,6 +32,14 @@ Deno.serve(async (req) => {
 
   // Queue the day's reminders (no-op if already queued).
   await db.rpc('queue_tomorrow_reminders')
+
+  // Messages pile up while email isn't set up yet. Don't send clients weeks-old news on the first run.
+  await db
+    .from('messages')
+    .update({ status: 'skipped', error: 'Too old to send' })
+    .eq('status', 'queued')
+    .eq('channel', 'email')
+    .lt('created_at', new Date(Date.now() - MAX_AGE_HOURS * 3600e3).toISOString())
 
   const { data: queued, error } = await db
     .from('messages')
@@ -40,7 +57,7 @@ Deno.serve(async (req) => {
       method: 'POST',
       headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json', 'Idempotency-Key': m.id },
       body: JSON.stringify({
-        from: company ? from.replace(/^[^<]*</, `${company.name} <`) : from,
+        from: sender(from, company?.name),
         to: [m.to_address],
         reply_to: company?.reply_to_email || undefined,
         subject: m.subject,
@@ -50,6 +67,8 @@ Deno.serve(async (req) => {
     if (res.ok) {
       await db.from('messages').update({ status: 'sent', sent_at: new Date().toISOString(), error: null }).eq('id', m.id)
       sent++
+    } else if (res.status === 429) {
+      break // sending too fast: the rest go out on the next run, a few minutes from now
     } else {
       const attempts = m.attempts + 1
       const detail = (await res.text()).slice(0, 500)

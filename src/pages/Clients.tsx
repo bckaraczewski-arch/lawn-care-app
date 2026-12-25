@@ -17,6 +17,7 @@ export default function Clients() {
   const [params] = useSearchParams()
   const [adding, setAdding] = useState(canEdit && params.get('add') === '1')
   const [form, setForm] = useState({ name: '', phone: '', email: '', address: '', city: '', zip: '' })
+  const [textsOk, setTextsOk] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
@@ -51,7 +52,7 @@ export default function Clients() {
     setError(null)
     const { data: client, error } = await supabase
       .from('clients')
-      .insert({ company_id: companyId, name: form.name.trim(), phone: form.phone.trim() || null, email: form.email.trim() || null })
+      .insert({ company_id: companyId, name: form.name.trim(), phone: form.phone.trim() || null, email: form.email.trim() || null, sms_opt_in: textsOk })
       .select()
       .single()
     if (error) return setError(error.message)
@@ -88,6 +89,10 @@ export default function Clients() {
             <label>Phone<input type="tel" value={form.phone} onChange={set('phone')} /></label>
             <label>Email<input type="email" value={form.email} onChange={set('email')} /></label>
           </div>
+          <label className="check">
+            <input type="checkbox" checked={textsOk} onChange={(e) => setTextsOk(e.target.checked)} />
+            Client agreed to receive text updates
+          </label>
           <label>Service address<input value={form.address} onChange={set('address')} placeholder="123 Main St" /></label>
           <div className="grid2">
             <label>City<input value={form.city} onChange={set('city')} /></label>

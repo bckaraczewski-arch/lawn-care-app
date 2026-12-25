@@ -1,11 +1,27 @@
 import type { Session } from '@supabase/supabase-js'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { db, flush } from './offline'
-import { supabase, type Membership } from './supabase'
+import { countUnsent, db, flush } from './offline'
+import { storedSession, supabase, type Membership } from './supabase'
 import { applyTheme } from './theme'
 
 const ACTIVE_KEY = 'activeCompanyId'
 const PENDING_COMPANY_KEY = 'pendingCompany'
+
+// The person's companies, kept on the device so the app opens at once and without signal.
+const SAVED_KEY = 'savedMemberships'
+function savedMemberships(userId: string | undefined): Membership[] | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAVED_KEY) ?? 'null') as { userId: string; memberships: Membership[] } | null
+    return saved && saved.userId === userId && saved.memberships.length ? saved.memberships : null
+  } catch {
+    return null
+  }
+}
+function saveMemberships(userId: string, memberships: Membership[]) {
+  try {
+    localStorage.setItem(SAVED_KEY, JSON.stringify({ userId, memberships }))
+  } catch { /* Storage full: the app still works, it just needs signal to open. */ }
+}
 
 interface AuthState {
   loading: boolean
@@ -35,11 +51,17 @@ async function createPendingCompany() {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [loading, setLoading] = useState(true)
-  const [session, setSession] = useState<Session | null>(null)
-  const [memberships, setMemberships] = useState<Membership[]>([])
+  // Start from what the device remembers, then check with the server in the background.
+  const [start] = useState(() => {
+    const s = storedSession()
+    const saved = savedMemberships(s?.user.id)
+    return saved ? { session: s, memberships: saved } : null
+  })
+  const [loading, setLoading] = useState(!start)
+  const [session, setSession] = useState<Session | null>(start?.session ?? null)
+  const [memberships, setMemberships] = useState<Membership[]>(start?.memberships ?? [])
   // Whose memberships are loaded. Until it matches the session, "no company" just means "not known yet".
-  const [loadedFor, setLoadedFor] = useState<string | null>(null)
+  const [loadedFor, setLoadedFor] = useState<string | null>(start?.session?.user.id ?? null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [activeId, setActiveId] = useState<string | null>(() => localStorage.getItem(ACTIVE_KEY))
 
@@ -60,17 +82,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .order('created_at')
     if (seq !== loadSeq.current) return
     setLoadError(error ? error.message : null)
-    setMemberships((data as unknown as Membership[]) ?? [])
+    // A failed check says nothing about the person's companies, so keep the last known answer.
+    const found = error ? savedMemberships(s.user.id) ?? [] : (data as unknown as Membership[])
+    if (!error) saveMemberships(s.user.id, found)
+    setMemberships(found)
     setLoadedFor(s.user.id)
   }, [])
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
-      setSession(data.session)
-      await loadMemberships(data.session)
+      // With no signal an expired login can't be renewed and comes back empty, though it is still saved.
+      const s = data.session ?? storedSession()
+      setSession(s)
+      await loadMemberships(s)
       setLoading(false)
     })
-    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, fresh) => {
+      const s = fresh ?? (event === 'SIGNED_OUT' ? null : storedSession())
       setSession(s)
       if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') void loadMemberships(s)
     })
@@ -102,10 +130,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     refresh: async () => loadMemberships((await supabase.auth.getSession()).data.session),
     signOut: async () => {
       await flush()
-      const unsent = (await db.outbox.count()) + (await db.photos.count())
-      if (unsent && !window.confirm(`${unsent} changes haven't synced yet and will be lost if you sign out. Sign out anyway?`)) return
-      await Promise.all([db.jobs.clear(), db.outbox.clear(), db.photos.clear()])
+      const unsent = session ? await countUnsent(session.user.id) : 0
+      if (unsent && !window.confirm(`${unsent} ${unsent === 1 ? 'update hasn’t' : 'updates haven’t'} been sent yet. They stay on this phone and send when you sign in here again. Sign out now?`)) return
+      await db.jobs.clear()
       await supabase.auth.signOut()
+      localStorage.removeItem(SAVED_KEY)
       localStorage.removeItem(ACTIVE_KEY)
     },
   }

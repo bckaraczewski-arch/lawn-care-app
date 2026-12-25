@@ -4,7 +4,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } fr
 import { useAuth } from '../lib/auth'
 import { useCompany } from '../lib/company'
 import { DEMO_ACCOUNTS, DEMO_MODE, signInAsDemo } from '../lib/demo'
-import { db, startSync } from '../lib/offline'
+import { countRefused, countUnsent, startSync } from '../lib/offline'
 import { useOnline } from '../lib/useOnline'
 import { initials } from '../lib/names'
 import { supabase, type Role } from '../lib/supabase'
@@ -64,9 +64,10 @@ function useInboxCount(companyId: string | undefined, requests: boolean, message
 }
 
 export default function Layout() {
-  const { active, memberships, setActiveCompany, signOut } = useAuth()
+  const { active, session, memberships, setActiveCompany, signOut } = useAuth()
   const online = useOnline()
-  const pending = useLiveQuery(async () => (await db.outbox.count()) + (await db.photos.count()), [], 0)
+  const pending = useLiveQuery(() => countUnsent(session!.user.id), [session!.user.id], 0)
+  const refused = useLiveQuery(() => countRefused(session!.user.id), [session!.user.id], 0)
   const [menu, setMenu] = useState(false)
   const closeMenu = useCallback(() => setMenu(false), [])
 
@@ -92,7 +93,7 @@ export default function Layout() {
     if (navType !== 'POP') window.scrollTo(0, 0)
   }, [pathname, navType])
 
-  const syncLabel = !online ? 'Offline' : pending > 0 ? `${pending} to sync` : 'Synced'
+  const syncLabel = !online ? 'Offline' : refused > 0 ? `${refused} not sent` : pending > 0 ? `${pending} to sync` : 'Synced'
   const sync = (
     <span className={`sync ${online ? '' : 'off'} ${pending > 0 ? 'pending' : ''}`} title={pending > 0 ? 'Changes saved on this device, waiting to send' : undefined}>
       <span className="dot" />
