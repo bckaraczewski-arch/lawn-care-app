@@ -98,4 +98,39 @@ if (!existing.length) {
   await O.sb.from('messages').update({ status: 'skipped' }).eq('company_id', cid).eq('status', 'queued')
   console.log(`Seeded ${people.length} clients and ${past.length} completed visits.`)
 }
+
+// Quotes and invoices (added once, also to a demo company made before they existed) ---------
+const billed = must(await O.sb.from('billing_docs').select('id').eq('company_id', cid).limit(1), 'billing')
+if (!billed.length) {
+  const list = must(await O.sb.from('clients').select('id, name, properties(id, address)').eq('company_id', cid), 'clients for billing')
+  const who = (name) => list.find((c) => c.name === name)
+  const make = async (kind, name, issued, due, lines, send = true, extra = {}) => {
+    const c = who(name)
+    if (!c) return null
+    const doc = { kind, client_id: c.id, property_id: c.properties[0]?.id ?? null, issue_date: day(issued), due_date: day(due), tax_rate: 0,
+      notes: kind === 'invoice' ? 'Pay by check to Demo Lawn Co. Thank you!' : 'Includes hauling everything away.', ...extra }
+    const id = must(await O.sb.rpc('save_billing_doc', { cid, did: null, expected_version: null, doc, lines }), `${kind} for ${name}`)
+    if (send) must(await O.sb.rpc('send_billing_doc', { did: id }), `send to ${name}`)
+    return id
+  }
+  // Up to `n` finished visits of one client, each on its own line.
+  const visits = async (name, n) => {
+    const props = who(name)?.properties.map((p) => p.id) ?? []
+    const jobs = must(await O.sb.from('jobs').select('id, scheduled_date, price, services(name)').in('property_id', props).eq('status', 'done').gt('price', 0).order('scheduled_date').limit(n), 'visits')
+    return jobs.map((j) => ({ description: `${j.services.name}, ${j.scheduled_date}`, qty: 1, unit_price: j.price, job_id: j.id }))
+  }
+  const cleanup = (qty) => [{ description: 'Leaf cleanup', qty, unit_price: 120, service_id: byName['Leaf cleanup']?.id ?? null }]
+  await make('quote', 'Pat Green', -1, 29, [...cleanup(1), { description: 'Trim the front hedges', qty: 1, unit_price: 75 }])
+  const yes = await make('quote', 'Northside Church', -4, 26, cleanup(3))
+  if (yes) must(await O.sb.rpc('respond_to_quote', { did: yes, expected_version: 1, approve: true, note: 'Said yes on the phone.' }), 'approve')
+  for (const [name, issued, due, pay] of [['Pat Green', -2, 12, 0], ['James Carter', -30, -16, 0], ['Hannah Kim', -6, 8, 1]]) {
+    const lines = await visits(name, 2)
+    if (!lines.length) continue
+    const id = await make('invoice', name, issued, due, lines)
+    const total = lines.reduce((s, l) => s + Number(l.unit_price), 0)
+    if (pay) must(await O.sb.rpc('record_payment', { did: id, amount: total * pay, method: 'check', paid_on: day(-1), reference: '1042' }), 'payment')
+  }
+  await make('invoice', 'Maria Lopez', 0, 14, [{ description: 'Replace two sprinkler heads', qty: 2, unit_price: 18.5 }], false)
+  console.log('Added sample quotes and invoices.')
+}
 console.log('Demo ready.')

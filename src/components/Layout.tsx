@@ -21,6 +21,7 @@ function useMenu(): { links: NavItem[]; action?: { to: string; label: string }; 
   if (role === 'client') {
     const links: NavItem[] = [{ to: '/', label: 'Home', icon: 'home', end: true }, { to: '/visits', label: 'Visits', icon: 'calendar' }]
     if (can('portal_messages')) links.push({ to: '/messages', label: 'Messages', icon: 'message' })
+    if (can('portal_billing')) links.push({ to: '/billing', label: 'Billing', icon: 'receipt' })
     if (can('portal_requests')) links.push({ to: '/request', label: 'Request', icon: 'plus' })
     return { links, action: can('portal_requests') ? { to: '/request', label: 'Request service' } : undefined, inbox: false, settings: false }
   }
@@ -32,6 +33,7 @@ function useMenu(): { links: NavItem[]; action?: { to: string; label: string }; 
   const inbox = readsRequests || readsMessages
   if (can('view_schedule')) links.push({ to: '/schedule', label: menuLabel('schedule'), icon: 'calendar' })
   if (can('view_clients')) links.push({ to: '/clients', label: menuLabel('clients'), icon: 'users' })
+  if (can('view_billing')) links.push({ to: '/billing', label: menuLabel('billing'), icon: 'receipt' })
   if (inbox) links.push({ to: '/requests', label: menuLabel('requests'), icon: 'inbox' })
   if (can('view_team')) links.push({ to: '/team', label: menuLabel('team'), icon: 'team' })
   const books = can('view_schedule') && can('manage_schedule')
@@ -127,9 +129,10 @@ export default function Layout() {
 
   const name = active?.full_name || 'You'
   const company = active?.companies?.name
-  // Four tabs fit beside the orange button; the bell at the top still opens requests.
-  const others = links.filter((l) => l.to !== action?.to)
-  const tabs = others.length > 4 ? others.filter((l) => l.to !== '/requests') : others
+  // Four tabs fit beside the orange button. The bell at the top still opens requests, and the
+  // account menu holds both of the ones that can drop out.
+  let tabs = links.filter((l) => l.to !== action?.to)
+  for (const spare of ['/requests', '/team']) if (tabs.length > 4) tabs = tabs.filter((l) => l.to !== spare)
   const tab = (l: NavItem) => (
     <NavLink key={l.to} to={l.to} end={l.end}>
       <Icon name={l.icon} size={23} />

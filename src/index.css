@@ -429,3 +429,36 @@ label.days input { width: 80px; flex: none; }
 .facts dt { color: var(--muted); font-size: 0.82rem; }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 .form > .facts { margin-top: 0; }
+
+/* Quotes and invoices -------------------------------------------------------- */
+.badge.tone-good { background: #14301F; color: #6BE394; }
+.badge.tone-warn { background: #33280F; color: var(--amber); }
+.badge.tone-bad { background: #3A1A16; color: var(--danger); }
+.rows .side .badge { margin-left: 0; }
+button.danger:not(.link) { background: var(--danger); color: #1A0502; }
+.bill-line { display: grid; grid-template-columns: 1fr 1fr auto; gap: 0.6rem; align-items: end; padding-bottom: 0.9rem; border-bottom: 1px solid var(--line); }
+.bill-line .what { grid-column: 1 / -1; }
+.bill-line .sum { grid-column: 1 / 3; grid-row: 3; align-self: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bill-line button.link { width: 44px; min-height: 48px; padding: 0; }
+@media (min-width: 700px) {
+  .bill-line { grid-template-columns: minmax(0, 1fr) 100px 120px 100px 44px; }
+  .bill-line .what { grid-column: auto; }
+  .bill-line .sum { grid-column: auto; grid-row: auto; text-align: right; }
+}
+label.tax-rate { max-width: 160px; }
+.totals { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem 1.5rem; margin: 0; font-variant-numeric: tabular-nums; }
+.totals dt { color: var(--muted); }
+.totals dd { margin: 0; text-align: right; }
+.totals .grand { color: var(--text); font-weight: 600; font-size: 1.15rem; }
+.paper .top { align-items: flex-start; }
+.bill-items { border-bottom: 1px solid var(--line); padding-bottom: 0.8rem; }
+.bill-items .n { flex: none; font-variant-numeric: tabular-nums; }
+
+/* On paper: black on white, and only the quote or invoice itself. */
+@media print {
+  :root { color-scheme: light; --bg: #fff; --card: #fff; --raised: #fff; --text: #000; --muted: #555; --line: #ccc; --danger: #000; }
+  .sidebar, .mobile-top, .tabbar, .no-print, .billing-doc .badge { display: none !important; }
+  .app, .content, main, .page { display: block; padding: 0; max-width: none; }
+  .paper { padding: 0; border-radius: 0; }
+  a { color: inherit; text-decoration: none; }
+}

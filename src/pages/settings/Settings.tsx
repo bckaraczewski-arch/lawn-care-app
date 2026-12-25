@@ -3,6 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import Icon, { type IconName } from '../../components/Icon'
 import { useCompany } from '../../lib/company'
 import { DEFAULT_ACCENT, isHex } from '../../lib/theme'
+import Billing from './Billing'
 import Business from './Business'
 import Features from './Features'
 import Fields from './Fields'
@@ -37,6 +38,7 @@ export default function Settings() {
     { name: 'How you work', items: [
       { id: 'fields', name: 'Custom fields', help: 'Extra details on clients, properties and jobs', icon: 'plus', show: isOwner, page: <Fields /> },
       { id: 'scheduling', name: 'Scheduling', help: 'Repeat choices, week start, skip reasons', icon: 'calendar', show: isOwner, page: <Scheduling /> },
+      { id: 'billing', name: 'Quotes and invoices', help: 'Tax, due dates, numbers and how to pay', icon: 'receipt', show: isOwner && feature('billing'), page: <Billing /> },
       { id: 'messages', name: 'Client messages', help: 'Reminders, templates and saved replies', icon: 'message', show: can('edit_templates'), page: <Messages /> },
     ] },
   ]
