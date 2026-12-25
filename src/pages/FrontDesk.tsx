@@ -6,6 +6,7 @@ import { useCompany } from '../lib/company'
 import { addDays, formatDay, today } from '../lib/dates'
 import { initials } from '../lib/names'
 import { REQUEST_LABEL, type ServiceRequest } from '../lib/requests'
+import { byRoute } from '../lib/route'
 import { supabase } from '../lib/supabase'
 import { homeSections } from '../lib/settings'
 import { JOB_SELECT, type JobRow } from '../lib/types'
@@ -28,14 +29,14 @@ export default function FrontDesk() {
 
   const load = useCallback(async () => {
     const [t, u, r, m] = await Promise.all([
-      supabase.from('jobs').select(JOB_SELECT).eq('company_id', companyId).eq('scheduled_date', today()).neq('status', 'canceled').order('route_order'),
+      supabase.from('jobs').select(JOB_SELECT).eq('company_id', companyId).eq('scheduled_date', today()).neq('status', 'canceled'),
       supabase.from('jobs').select(JOB_SELECT).eq('company_id', companyId).is('crew_user_id', null).is('team_id', null).eq('status', 'scheduled')
         .gte('scheduled_date', today()).lte('scheduled_date', addDays(today(), 6)).order('scheduled_date'),
       supabase.from('service_requests').select('*, clients(name, phone)').eq('company_id', companyId).eq('status', 'open').order('created_at', { ascending: false }),
       supabase.from('messages').select('id, client_id, body, created_at, clients(name)').eq('company_id', companyId).eq('direction', 'in').is('read_at', null)
         .order('created_at', { ascending: false }).limit(10),
     ])
-    setJobs((t.data as JobRow[]) ?? [])
+    setJobs(((t.data as JobRow[]) ?? []).sort(byRoute))
     setUnassigned((u.data as JobRow[]) ?? [])
     setRequests((r.data as RequestRow[]) ?? [])
     setInbox((m.data as unknown as InMessage[]) ?? [])

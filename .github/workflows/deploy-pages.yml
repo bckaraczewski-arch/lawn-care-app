@@ -24,17 +24,23 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build
+      # Two copies of the same code: the no-login demo at the main address, and the real app with
+      # login under app/. They share the database but not logins or saved work on a device.
+      - name: Build the demo and the real app
+        run: |
+          BASE_PATH=/$REPO/ VITE_DEMO_MODE=true npm run build
+          BASE_PATH=/$REPO/app/ VITE_DEMO_MODE=false npx vite build --outDir dist/app
         env:
-          BASE_PATH: /${{ github.event.repository.name }}/
+          REPO: ${{ github.event.repository.name }}
           # Public values, safe to publish: the Supabase project URL and its publishable key
           # (the browser receives them anyway). Repository variables override them if set.
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://vojyvgumlanwqlvcztrk.supabase.co' }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || 'sb_publishable_oaXf_D8OrvNC0KuwpJDnCg_pTnxrNLF' }}
-          # Development: skip login and open the demo company. Set to 'false' to require login again.
-          VITE_DEMO_MODE: 'true'
-      # GitHub Pages has no server-side routing: serve the app for any unknown path.
-      - run: cp dist/index.html dist/404.html
+      # GitHub Pages has no server-side routing: serve the app for any unknown path. Only the top
+      # 404.html is used, so it hands links that belong to the real app over to it.
+      - run: node scripts/make-404.mjs dist /$REPO/
+        env:
+          REPO: ${{ github.event.repository.name }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

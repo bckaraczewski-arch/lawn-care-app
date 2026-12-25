@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Icon from '../components/Icon'
 import JobDialog from '../components/JobDialog'
+import RouteDialog from '../components/RouteDialog'
 import { AssigneeOptions, assigneeKey, parseAssignee } from '../components/AssigneeSelect'
 import { useCompany } from '../lib/company'
 import { addDays, formatDay, money, today, weekStart } from '../lib/dates'
+import { byRoute } from '../lib/route'
 import { supabase } from '../lib/supabase'
 import { JOB_SELECT, type JobRow } from '../lib/types'
 import { useCompanyLookups } from '../lib/useCompanyData'
@@ -16,6 +18,7 @@ export default function Schedule() {
   const [start, setStart] = useState(() => weekStart(today(), firstDay))
   const [crew, setCrew] = useState<string>('all')
   const [jobs, setJobs] = useState<JobRow[]>([])
+  const [routeDay, setRouteDay] = useState<string | null>(null)
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const [picked, setDialog] = useState<{ job?: JobRow; date?: string } | null>(null)
@@ -35,9 +38,7 @@ export default function Schedule() {
       .gte('scheduled_date', start)
       .lte('scheduled_date', end)
       .neq('status', 'canceled')
-      .order('route_order')
-      .order('created_at')
-    setJobs((data as JobRow[]) ?? [])
+    setJobs(((data as JobRow[]) ?? []).sort(byRoute))
   }, [companyId, start, end, canBook])
 
   useEffect(() => {
@@ -45,6 +46,8 @@ export default function Schedule() {
   }, [load])
 
   const visible = jobs.filter((j) => crew === 'all' || (crew === 'none' ? !assigneeKey(j) : assigneeKey(j) === crew))
+  /** There is an order to set once a day has two visits with someone to do them. */
+  const hasRoute = (day: JobRow[]) => day.filter(assigneeKey).length > 1
   const weekTotal = visible.reduce((sum, j) => sum + Number(j.price), 0)
 
   return (
@@ -75,7 +78,9 @@ export default function Schedule() {
             <section key={d} className={`day ${d === today() ? 'is-today' : ''}`}>
               <header>
                 <strong>{formatDay(d, { weekday: 'short', day: 'numeric' })}</strong>
-                <span className="muted small">{dayJobs.length || ''}</span>
+                {canBook && hasRoute(dayJobs)
+                  ? <button className="link small" onClick={() => setRouteDay(d)}><Icon name="route" size={14} /> Stop order</button>
+                  : <span className="muted small">{dayJobs.length || ''}</span>}
               </header>
               {dayJobs.map((j) => (
                 <button key={j.id} className={`jobcard status-${j.status}`} style={j.services?.color ? { borderLeft: `4px solid ${j.services.color}` } : undefined}
@@ -95,6 +100,10 @@ export default function Schedule() {
         <p className="muted small">No jobs this week. Add recurring services from a <Link to="/clients">client's page</Link>.</p>
       )}
 
+      {routeDay && (
+        <RouteDialog date={routeDay} jobs={jobs.filter((j) => j.scheduled_date === routeDay)} teams={teams} initial={crew} assigneeName={assigneeName}
+          onClose={(changed) => { setRouteDay(null); if (changed) void load() }} />
+      )}
       {dialog && (
         <JobDialog
           job={dialog.job}

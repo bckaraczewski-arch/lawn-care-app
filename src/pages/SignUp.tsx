@@ -24,7 +24,7 @@ export default function SignUp() {
     const { data, error } = await supabase.auth.signUp({
       email: form.email,
       password: form.password,
-      options: { data: { full_name: form.fullName } },
+      options: { data: { full_name: form.fullName }, emailRedirectTo: `${window.location.origin}${import.meta.env.BASE_URL}` },
     })
     if (error) {
       setBusy(false)

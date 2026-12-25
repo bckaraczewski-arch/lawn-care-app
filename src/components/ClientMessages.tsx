@@ -17,6 +17,7 @@ const STATUS_TEXT: Record<MessageRow['status'], string> = {
 export default function ClientMessages({ client }: { client: Client }) {
   const { companyId, feature, settings, name: company } = useCompany()
   const portal = feature('messages')
+  const canText = Boolean(client.phone && client.sms_opt_in)
   const quick = settings.quick_replies ?? []
   const fill = (body: string) => body.replaceAll('{client}', client.name.split(' ')[0]).replaceAll('{company}', company)
   const [messages, setMessages] = useState<MessageRow[]>([])
@@ -64,17 +65,17 @@ export default function ClientMessages({ client }: { client: Client }) {
   return (
     <section className="card form">
       <h2>Messages</h2>
-      {quick.length > 0 && (client.phone || portal) && (
+      {quick.length > 0 && (canText || portal) && (
         <select value="" aria-label="Use a saved reply" onChange={(e) => {
           const body = fill(quick[Number(e.target.value)].body)
-          if (client.phone) setDraft(body)
+          if (canText) setDraft(body)
           if (portal) setReply(body)
         }}>
           <option value="" disabled>Use a saved reply…</option>
           {quick.map((q, i) => <option key={i} value={i}>{q.name}</option>)}
         </select>
       )}
-      {client.phone ? (
+      {client.phone && canText ? (
         <div className="row">
           <input placeholder={`Text ${client.name.split(' ')[0]}…`} value={draft} onChange={(e) => setDraft(e.target.value)} />
           <a className={`pill ${draft.trim() ? '' : 'disabled'}`} href={draft.trim() ? smsHref(client.phone, draft.trim()) : undefined} onClick={logText}>
@@ -82,7 +83,7 @@ export default function ClientMessages({ client }: { client: Client }) {
           </a>
         </div>
       ) : (
-        <p className="muted small">Add a phone number to text this client.</p>
+        <p className="muted small">{client.phone ? `${client.name.split(' ')[0]} hasn’t agreed to texts. If they say yes, tick the box under Edit.` : 'Add a phone number to text this client.'}</p>
       )}
       {portal && <form className="row" onSubmit={(e) => { e.preventDefault(); void sendPortal() }}>
         <input placeholder="Reply in the client portal…" value={reply} onChange={(e) => setReply(e.target.value)} />

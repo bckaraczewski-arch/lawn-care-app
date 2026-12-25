@@ -38,8 +38,27 @@ Supabase asks new users to confirm their email by default. The app handles that:
 
 ## Live site
 
-Every push to `main` builds and deploys to GitHub Pages: https://bckaraczewski-arch.github.io/lawn-care-app/
+Every push to `main` builds and deploys two copies to GitHub Pages:
+
+- **Demo, no login:** https://bckaraczewski-arch.github.io/lawn-care-app/
+- **Real app, with login:** https://bckaraczewski-arch.github.io/lawn-care-app/app/
+
+They share one database, and keep separate logins and saved work on a device. The demo accounts can only reach the demo company.
+
 (Settings > Pages > Source must be "GitHub Actions"). The Supabase URL and publishable key in the workflow are public values.
+
+## Before a real business signs up
+
+Do these in order. Supabase's built-in email only reaches your own project team, so turning on Confirm email before step 2 locks new people out.
+
+1. Create a [Resend](https://resend.com) account and verify a sending domain you own.
+2. In Supabase, turn on custom SMTP under Authentication with Resend's SMTP details.
+3. In Supabase under Authentication > URL Configuration, set the Site URL to the real app's address and add `https://bckaraczewski-arch.github.io/lawn-care-app/app/**` to the redirect URLs.
+4. Turn on **Confirm email**. The smoke test and `seed-demo.mjs` need it off when they create accounts; existing demo logins keep working.
+
+## Crew updates and weak signal
+
+A crew member's changes are saved on the phone first (`src/lib/offline.ts`) and are only cleared once the server has them. If the server refuses one, the route shows it with the reason, a retry and a remove button. Notes from two people on the same visit are combined.
 
 ## Automatic client emails
 
@@ -56,7 +75,7 @@ Every push to `main` builds and deploys to GitHub Pages: https://bckaraczewski-a
 | `npm run build` | Type check and production build (includes the service worker) |
 | `npm run lint` | Lint |
 | `node --env-file=.env.local scripts/smoke-test.mjs` | End-to-end check against your real Supabase project (needs Confirm email off; creates test companies) |
-| `scripts/test-db.sh` | Applies migrations to a throwaway Postgres and runs the database tests (company isolation, crew limits, recurring jobs, roles, customization, billing) |
+| `scripts/test-db.sh` | Applies migrations to a throwaway Postgres and runs the database tests (company isolation, crew limits, recurring jobs, roles, customization, billing, stop order) |
 
 ## Roadmap
 

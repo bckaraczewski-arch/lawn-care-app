@@ -7,6 +7,7 @@ import { useAuth } from '../lib/auth'
 import { useCompany } from '../lib/company'
 import { addDays, formatDay, money, today } from '../lib/dates'
 import { initials } from '../lib/names'
+import { byRoute } from '../lib/route'
 import { supabase } from '../lib/supabase'
 import { textOn } from '../lib/theme'
 import { homeSections } from '../lib/settings'
@@ -55,12 +56,11 @@ function OwnerHome() {
 
   const load = useCallback(async () => {
     const [t, r] = await Promise.all([
-      supabase.from('jobs').select(JOB_SELECT).eq('company_id', companyId).eq('scheduled_date', now)
-        .neq('status', 'canceled').order('route_order').order('created_at'),
+      supabase.from('jobs').select(JOB_SELECT).eq('company_id', companyId).eq('scheduled_date', now).neq('status', 'canceled'),
       supabase.from('jobs').select('scheduled_date, price, crew_user_id, team_id').eq('company_id', companyId)
         .gte('scheduled_date', addDays(now, -13)).lte('scheduled_date', now).eq('status', 'done'),
     ])
-    setJobs((t.data as JobRow[]) ?? [])
+    setJobs(((t.data as JobRow[]) ?? []).sort(byRoute))
     setRecent((r.data as DoneJob[]) ?? [])
   }, [companyId, now])
 

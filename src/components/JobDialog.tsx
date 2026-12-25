@@ -84,8 +84,10 @@ export default function JobDialog({ job, defaults, services: allServices, member
       notes: form.notes,
       status: form.status,
     }
+    // On another day or with another crew, the old place in the route means nothing: go last until it is set.
+    const moved = job && (job.scheduled_date !== form.scheduled_date || assigneeKey(job) !== form.assignee)
     const res = job
-      ? await supabase.from('jobs').update(row).eq('id', job.id).select('id').single()
+      ? await supabase.from('jobs').update({ ...row, ...(moved && { route_order: 0 }) }).eq('id', job.id).select('id').single()
       : await supabase.from('jobs').insert({ ...row, company_id: companyId, ...(defaults?.quote_id && { quote_id: defaults.quote_id }) }).select('id').single()
     const failed = res.error?.message ?? (fields.length ? await saveAnswers(companyId, 'job', res.data!.id, fields, answers) : null)
     setBusy(false)

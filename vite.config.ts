@@ -33,6 +33,8 @@ export default defineConfig({
       workbox: {
         // App shell is cached so the app opens with no signal.
         navigateFallback: `${base}index.html`,
+        // The real app lives in app/ under the demo and has its own offline copy.
+        navigateFallbackDenylist: process.env.VITE_DEMO_MODE === 'true' ? [new RegExp(`^${base}app(/|$)`)] : [],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
       },
     }),

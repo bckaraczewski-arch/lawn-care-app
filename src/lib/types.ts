@@ -91,16 +91,17 @@ export interface Job {
   crew_notes: string
   started_at: string | null
   completed_at: string | null
+  created_at: string
 }
 
 /** A job with the joined rows the screens show. */
 export interface JobRow extends Job {
   services: { name: string; color: string | null } | null
-  properties: (Pick<Property, 'address' | 'city' | 'gate_code' | 'notes'> & { clients: Pick<Client, 'id' | 'name' | 'phone'> | null }) | null
+  properties: (Pick<Property, 'address' | 'city' | 'gate_code' | 'notes'> & { clients: Pick<Client, 'id' | 'name' | 'phone' | 'sms_opt_in'> | null }) | null
 }
 
 export const JOB_SELECT =
-  '*, services(name, color), properties(address, city, gate_code, notes, clients(id, name, phone))'
+  '*, services(name, color), properties(address, city, gate_code, notes, clients(id, name, phone, sms_opt_in))'
 
 /** Answers to the owner's custom fields, as shown on a crew member's stop. */
 export interface NamedAnswer { value: string; custom_fields: { label: string } | null }
@@ -114,7 +115,7 @@ export type CrewJobRow = JobRow & {
 }
 const ANSWERS = 'custom_values(value, custom_fields(label))'
 export const CREW_JOB_SELECT =
-  `*, services(name, color), teams(name), ${ANSWERS}, properties(address, city, gate_code, notes, ${ANSWERS}, clients(id, name, phone, ${ANSWERS}))`
+  `*, services(name, color), teams(name), ${ANSWERS}, properties(address, city, gate_code, notes, ${ANSWERS}, clients(id, name, phone, sms_opt_in, ${ANSWERS}))`
 
 export interface Member {
   user_id: string
