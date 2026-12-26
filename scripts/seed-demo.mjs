@@ -99,6 +99,17 @@ if (!existing.length) {
   console.log(`Seeded ${people.length} clients and ${past.length} completed visits.`)
 }
 
+// Spots on the stops map: the demo streets are made up, so no address lookup would find them ---
+const spots = {
+  '12 Oak St': [39.7836, -89.6742], '48 Maple Ave': [39.7871, -89.6689], '7 Birch Ln': [39.7809, -89.6655],
+  '301 Cedar Ct': [39.7768, -89.6707], '900 Elm Rd': [39.7793, -89.6795], '22 Willow Way': [39.7862, -89.6811],
+}
+for (const [address, [lat, lng]] of Object.entries(spots)) {
+  const { error } = await O.sb.from('properties').update({ lat, lng, geo_checked_at: new Date().toISOString() })
+    .eq('company_id', cid).eq('address', address).eq('city', 'Springfield').is('lat', null)
+  if (error) { console.log(`Map spots skipped (run migration 0011 first): ${error.message}`); break }
+}
+
 // Quotes and invoices (added once, also to a demo company made before they existed) ---------
 const billed = must(await O.sb.from('billing_docs').select('id').eq('company_id', cid).limit(1), 'billing')
 if (!billed.length) {

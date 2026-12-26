@@ -71,6 +71,7 @@ export const MENU: { key: MenuKey; name: string }[] = [
 export const HOME_SECTIONS: Record<HomeKind, { id: string; name: string }[]> = {
   office: [
     { id: 'hero', name: 'Last 7 days' },
+    { id: 'map', name: 'Stops map' },
     { id: 'stats', name: 'Today’s numbers' },
     { id: 'billing', name: 'Money owed to you' },
     { id: 'crews', name: 'Crews and teams' },

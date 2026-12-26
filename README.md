@@ -56,6 +56,13 @@ Do these in order. Supabase's built-in email only reaches your own project team,
 3. In Supabase under Authentication > URL Configuration, set the Site URL to the real app's address and add `https://bckaraczewski-arch.github.io/lawn-care-app/app/**` to the redirect URLs.
 4. Turn on **Confirm email**. The smoke test and `seed-demo.mjs` need it off when they create accounts; existing demo logins keep working.
 
+## Stops map
+
+The owner and secretary home screen shows today's stops on a map, tilted in 3D or flat. Each person's choice is kept on their device (`src/lib/mapView.ts`), and can be changed on the map or under **Settings > Stops map**. Lines join each crew's stops in route order; they are straight lines, not driving directions.
+
+- **Map:** [OpenFreeMap](https://openfreemap.org), free with no account and no uptime promise, drawn with MapLibre. It loads only when the map is shown and is left out of the offline copy.
+- **Addresses:** the first time an address has a visit on the map, the browser looks it up with the free [US Census geocoder](https://geocoding.geo.census.gov/geocoder/) (US only; the street address is sent, never the client's name) and saves the spot on the property (`0011_map_locations.sql`). Spots it can't find, or gets a little wrong, are placed by hand from the map.
+
 ## Crew updates and weak signal
 
 A crew member's changes are saved on the phone first (`src/lib/offline.ts`) and are only cleared once the server has them. If the server refuses one, the route shows it with the reason, a retry and a remove button. Notes from two people on the same visit are combined.
@@ -75,7 +82,7 @@ A crew member's changes are saved on the phone first (`src/lib/offline.ts`) and 
 | `npm run build` | Type check and production build (includes the service worker) |
 | `npm run lint` | Lint |
 | `node --env-file=.env.local scripts/smoke-test.mjs` | End-to-end check against your real Supabase project (needs Confirm email off; creates test companies) |
-| `scripts/test-db.sh` | Applies migrations to a throwaway Postgres and runs the database tests (company isolation, crew limits, recurring jobs, roles, customization, billing, stop order) |
+| `scripts/test-db.sh` | Applies migrations to a throwaway Postgres and runs the database tests (company isolation, crew limits, recurring jobs, roles, customization, billing, stop order, map locations) |
 
 ## Roadmap
 

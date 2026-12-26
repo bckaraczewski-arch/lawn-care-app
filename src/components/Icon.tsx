@@ -11,6 +11,8 @@ const PATHS = {
   camera: 'M4 7h3l2-3h6l2 3h3v12H4zM12 16.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z',
   check: 'M5 12l5 5L20 7',
   plus: 'M12 5v14M5 12h14',
+  minus: 'M5 12h14',
+  fit: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   chevronLeft: 'M15 18l-6-6 6-6',
   chevronRight: 'M9 18l6-6-6-6',
   logout: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11',
