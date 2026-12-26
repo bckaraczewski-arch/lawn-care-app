@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import Icon from '../components/Icon'
 import Trend from '../components/Trend'
 import BillingSummary from '../components/BillingSummary'
+import StopsMap from '../components/StopsMap'
 import { useAuth } from '../lib/auth'
 import { useCompany } from '../lib/company'
 import { addDays, formatDay, money, today } from '../lib/dates'
@@ -129,6 +130,7 @@ function OwnerHome() {
         </div>
       </section>
     ),
+    map: <StopsMap jobs={jobs} teams={shownTeams} assigneeName={assigneeName} />,
     stats: (
       <div className="stats">
         {showMoney

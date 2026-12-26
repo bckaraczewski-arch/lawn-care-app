@@ -36,6 +36,8 @@ export default defineConfig({
         // The real app lives in app/ under the demo and has its own offline copy.
         navigateFallbackDenylist: process.env.VITE_DEMO_MODE === 'true' ? [new RegExp(`^${base}app(/|$)`)] : [],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // The stops map is large and needs the internet anyway, so it is fetched only when shown.
+        globIgnores: ['**/MapCanvas-*'],
       },
     }),
   ],

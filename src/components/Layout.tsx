@@ -41,7 +41,8 @@ function useMenu(): { links: NavItem[]; action?: { to: string; label: string }; 
     links,
     action: books ? { to: '/schedule?new=1', label: role === 'receptionist' ? 'Book job' : 'New job' } : undefined,
     inbox,
-    settings: isOwner || can('manage_services') || can('edit_templates'),
+    // Everyone with the stops map on their home screen can choose how it opens.
+    settings: isOwner || role === 'secretary' || can('manage_services') || can('edit_templates'),
   }
 }
 

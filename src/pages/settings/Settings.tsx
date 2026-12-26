@@ -13,6 +13,7 @@ import Messages from './Messages'
 import Roles from './Roles'
 import Scheduling from './Scheduling'
 import Services from './Services'
+import StopsMapSettings from './StopsMap'
 import Wording from './Wording'
 
 interface Section { id: string; name: string; help: string; icon: IconName; show: boolean; page?: ReactNode; to?: string }
@@ -20,7 +21,7 @@ interface Section { id: string; name: string; help: string; icon: IconName; show
 /** Where owners shape the app. Staff only see the parts their role lets them edit. */
 export default function Settings() {
   const { section } = useParams()
-  const { isOwner, can, feature, settings } = useCompany()
+  const { role, isOwner, can, feature, settings } = useCompany()
 
   const groups: { name: string; items: Section[] }[] = [
     { name: 'Your company', items: [
@@ -33,6 +34,7 @@ export default function Settings() {
       { id: 'look', name: 'Look', help: 'App name, logo and color', icon: 'brush', show: isOwner, page: <Look /> },
       { id: 'features', name: 'Features', help: 'Turn parts of the app on or off', icon: 'toggle', show: isOwner, page: <Features /> },
       { id: 'home-screens', name: 'Home screens', help: 'What shows first, and in what order', icon: 'list', show: isOwner, page: <HomeScreens /> },
+      { id: 'map', name: 'Stops map', help: 'Open in 3D or flat', icon: 'map', show: role === 'owner' || role === 'secretary', page: <StopsMapSettings /> },
       { id: 'wording', name: 'Wording', help: 'Rename menu items and job statuses', icon: 'text', show: isOwner, page: <Wording /> },
     ] },
     { name: 'How you work', items: [

@@ -469,3 +469,40 @@ label.tax-rate { max-width: 160px; }
   .paper { padding: 0; border-radius: 0; }
   a { color: inherit; text-decoration: none; }
 }
+
+/* Stops map on the office home screen --------------------------------------- */
+.stops-map { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+.stops-map p, .stops-map ul { margin: 0; }
+.tabs.map-switch { flex: none; flex-wrap: nowrap; }
+.tabs.map-switch button { min-height: 44px; padding-inline: 1rem; }
+.map-crews { display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; }
+.map-crews button { flex: none; min-height: 44px; padding: 0 0.9rem; background: var(--card); color: var(--muted); font-weight: 500; font-size: 0.92rem; }
+.map-crews button[aria-pressed='true'] { background: var(--raised); color: var(--text); }
+.map-crews button:focus-visible { outline-offset: -2px; }
+.map-crews i { width: 14px; height: 4px; border-radius: 2px; }
+.map-box { position: relative; height: clamp(290px, 46svh, 520px); border-radius: var(--radius); overflow: hidden; background: #101214; }
+.map-box .map-canvas { position: absolute; inset: 0; font: inherit; }
+.map-canvas canvas { max-width: none; }
+.map-note { position: absolute; inset: 0; display: grid; place-items: center; padding: 1.5rem; text-align: center; color: var(--muted); }
+.map-tools { position: absolute; right: 10px; top: 10px; display: grid; gap: 6px; }
+.map-tools button { width: 44px; min-height: 44px; padding: 0; background: #1A1A1Ce6; color: #fff; }
+.map-tools button:hover { background: var(--raised); }
+.status-scheduled { --pin: #fff; }
+/* Not the owner's accent: a green one would look the same as done. */
+.status-in_progress { --pin: #FF6A26; }
+.status-done { --pin: var(--green); }
+.status-skipped { --pin: var(--amber); }
+/* The map library positions pins with transform, so nothing here may move the button itself. */
+button.map-pin, button.map-pin:hover, button.map-pin:active { width: 44px; min-height: 44px; height: 50px; padding: 0; background: none; border-radius: 0; transition: none; display: grid; place-items: start center; }
+.map-pin b { width: 28px; height: 28px; margin-top: 6px; border-radius: 50%; display: grid; place-items: center; position: relative; font-size: 0.88rem; font-weight: 700; background: var(--pin); color: #0B0B0C; box-shadow: 0 0 0 2.5px #0B0B0C, 0 4px 10px #000A; }
+.map-pin b::after { content: ''; position: absolute; top: 100%; left: 50%; width: 3px; height: 16px; margin-left: -1.5px; background: var(--pin); }
+.map-pin[aria-pressed='true'] b { box-shadow: 0 0 0 3px #0B0B0C, 0 0 0 6px var(--pin); }
+.map-cross { position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px; pointer-events: none; background: linear-gradient(#fff, #fff) center / 3px 100% no-repeat, linear-gradient(#fff, #fff) center / 100% 3px no-repeat; filter: drop-shadow(0 0 2px #000); }
+.map-card { display: grid; gap: 0.75rem; padding: 1rem 1.25rem; }
+.map-card .side { flex: none; display: grid; justify-items: end; font-weight: 600; font-variant-numeric: tabular-nums; }
+.map-key { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; color: var(--muted); font-size: 0.86rem; }
+.map-key li { display: flex; align-items: center; gap: 0.4rem; }
+.map-key i { width: 10px; height: 10px; border-radius: 50%; background: var(--pin); }
+.map-box .map-canvas .maplibregl-ctrl-attrib { background-color: #1A1A1Ce6; color: #ccc; font-size: 11px; }
+.map-box .map-canvas .maplibregl-ctrl-attrib a { color: #ddd; }
+.map-box .map-canvas .maplibregl-ctrl-attrib-button { filter: invert(1); min-height: 0; padding: 0; }
